@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Luna Line Operations Console — AI Dispatch &amp; Call Confirmation</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "primary": "#c0c1ff",
+            "tertiary-container": "#7c87f3",
+            "on-background": "#e1e2eb",
+            "on-primary-fixed": "#07006c",
+            "primary-fixed": "#e1e0ff",
+            "on-primary-container": "#0d0096",
+            "tertiary": "#bdc2ff",
+            "secondary-fixed": "#c4e7ff",
+            "on-secondary-fixed-variant": "#004c69",
+            "secondary-fixed-dim": "#7bd0ff",
+            "inverse-surface": "#e1e2eb",
+            "surface-container-lowest": "#0b0e14",
+            "outline-variant": "#464554",
+            "surface": "#10131a",
+            "surface-container": "#1d2026",
+            "on-tertiary-fixed": "#000767",
+            "inverse-primary": "#494bd6",
+            "tertiary-fixed-dim": "#bdc2ff",
+            "on-error-container": "#ffdad6",
+            "surface-bright": "#363940",
+            "on-tertiary-fixed-variant": "#2f3aa3",
+            "on-secondary": "#00354a",
+            "error": "#ffb4ab",
+            "on-secondary-container": "#00374d",
+            "secondary-container": "#00a6e0",
+            "on-tertiary-container": "#081486",
+            "primary-container": "#8083ff",
+            "surface-container-high": "#272a31",
+            "background": "#10131a",
+            "on-primary-fixed-variant": "#2f2ebe",
+            "surface-container-low": "#191c22",
+            "primary-fixed-dim": "#c0c1ff",
+            "on-surface-variant": "#c7c4d7",
+            "surface-variant": "#32353c",
+            "surface-dim": "#10131a",
+            "outline": "#908fa0",
+            "tertiary-fixed": "#e0e0ff",
+            "on-surface": "#e1e2eb",
+            "on-primary": "#1000a9",
+            "on-secondary-fixed": "#001e2c",
+            "secondary": "#7bd0ff",
+            "on-error": "#690005",
+            "surface-container-highest": "#32353c",
+            "inverse-on-surface": "#2e3037",
+            "on-tertiary": "#131e8c",
+            "error-container": "#93000a",
+            "surface-tint": "#c0c1ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "margin": "1.5rem",
+            "gutter": "1rem",
+            "space-lg": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-xl": "2rem",
+            "space-sm": "0.5rem"
+          },
+          "fontFamily": {
+            "label-mono": [
+              "JetBrains Mono"
+            ],
+            "body-md": [
+              "Inter"
+            ],
+            "body-sm": [
+              "Inter"
+            ],
+            "headline-lg": [
+              "Plus Jakarta Sans"
+            ],
+            "title-md": [
+              "Inter"
+            ],
+            "code-sm": [
+              "JetBrains Mono"
+            ],
+            "headline-sm": [
+              "Plus Jakarta Sans"
+            ],
+            "label-lg": [
+              "Inter"
+            ],
+            "headline-md": [
+              "Plus Jakarta Sans"
+            ]
+          },
+          "fontSize": {
+            "label-mono": [
+              "12px",
+              {
+                "lineHeight": "16px",
+                "letterSpacing": "0.02em",
+                "fontWeight": "500"
+              }
+            ],
+            "body-md": [
+              "14px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "400"
+              }
+            ],
+            "body-sm": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "400"
+              }
+            ],
+            "headline-lg": [
+              "28px",
+              {
+                "lineHeight": "36px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "600"
+              }
+            ],
+            "title-md": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "600"
+              }
+            ],
+            "code-sm": [
+              "11px",
+              {
+                "lineHeight": "16px",
+                "fontWeight": "400"
+              }
+            ],
+            "headline-sm": [
+              "18px",
+              {
+                "lineHeight": "24px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "600"
+              }
+            ],
+            "label-lg": [
+              "12px",
+              {
+                "lineHeight": "16px",
+                "letterSpacing": "0.01em",
+                "fontWeight": "500"
+              }
+            ],
+            "headline-md": [
+              "22px",
+              {
+                "lineHeight": "28px",
+                "letterSpacing": "-0.015em",
+                "fontWeight": "600"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      vertical-align: middle;
+    }
+    /* Subtle custom scrollbar for high-density operational panels */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b0e14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #32353c;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #464554;
+    }
+  </style>
+</head>
+<body class="bg-surface-container-lowest text-on-surface font-body-md text-body-md antialiased selection:bg-primary-container selection:text-on-primary-container min-h-screen flex flex-col">
+<!-- Top Operational Bar -->
+<header class="bg-surface-container-lowest dark:bg-surface-container-lowest border-b border-outline-variant dark:border-outline-variant docked full-width top-0 sticky z-30">
+<div class="flex flex-wrap justify-between items-center w-full px-6 py-3 gap-3">
+<!-- Left: Crescent-moon monogram + Luna Line Operations Console -->
+<div class="flex items-center gap-3">
+<div aria-label="Luna Line Crescent Monogram" class="w-8 h-8 rounded-lg bg-surface-container border border-outline-variant flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">dark_mode</span>
+</div>
+<div class="flex items-center gap-2.5">
+<span class="font-headline-sm text-headline-sm text-on-surface dark:text-on-surface tracking-tight">Luna Line Operations Console</span>
+<span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded bg-surface-container text-on-surface-variant border border-outline-variant font-label-mono text-label-mono">v2.4.1</span>
+</div>
+</div>
+<!-- Center/Right Status Pills & Controls -->
+<div class="flex flex-wrap items-center gap-2">
+<!-- PostgreSQL: Ready -->
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-secondary/10 border border-secondary/30 text-secondary font-label-lg text-label-lg">
+<span class="material-symbols-outlined text-[14px]">check_circle</span>
+<span>PostgreSQL: Ready</span>
+</span>
+<!-- MongoDB: Status -->
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-secondary/10 border border-secondary/30 text-secondary font-label-lg text-label-lg">
+<span class="material-symbols-outlined text-[14px]">database</span>
+<span>MongoDB: Status</span>
+</span>
+<!-- Active model badge -->
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-primary/10 border border-primary/30 text-primary font-label-lg text-label-lg">
+<span class="material-symbols-outlined text-[14px]">memory</span>
+<span>Model: Offline Deterministic</span>
+</span>
+<!-- LangSmith project badge -->
+<button class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-surface-container border border-outline-variant text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-150 font-label-mono text-label-mono" id="copy-trace-btn" title="Copy LangSmith Project" type="button">
+<span class="material-symbols-outlined text-[14px] text-tertiary">account_tree</span>
+<span>Trace: lunaline-evaluation</span>
+</button>
+<!-- Explicit Timezone pill -->
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-surface-container border border-outline-variant text-on-surface-variant font-label-mono text-label-mono">
+<span class="material-symbols-outlined text-[14px]">schedule</span>
+<span>Timezone: Asia/Kolkata (IST)</span>
+</span>
+<!-- Reset Demo Data secondary action button -->
+<button class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-transparent border border-outline-variant text-on-surface hover:bg-surface-container-high transition-colors duration-150 font-label-lg text-label-lg" id="reset-demo-btn" type="button">
+<span class="material-symbols-outlined text-[15px]">restart_alt</span>
+<span>Reset Demo Data</span>
+</button>
+</div>
+</div>
+</header>
+<!-- Main Shell: SideNavBar + Operational Content -->
+<div class="flex flex-1 min-h-0">
+<!-- SideNavBar (Navigation Rail) -->
+<aside class="hidden lg:flex flex-col justify-between bg-surface-container-low dark:bg-surface-container-low border-r border-outline-variant dark:border-outline-variant w-56 shrink-0 py-4 px-3">
+<div class="space-y-6">
+<!-- Header Identity -->
+<div class="flex items-center gap-2.5 px-2 pb-3 border-b border-outline-variant">
+<div class="w-7 h-7 rounded bg-primary-container/20 border border-primary/30 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">dark_mode</span>
+</div>
+<div class="min-w-0">
+<div class="font-title-md text-title-md text-on-surface truncate">Luna Line</div>
+<div class="font-label-lg text-label-lg text-on-surface-variant truncate">AI Dispatch Console</div>
+</div>
+</div>
+<!-- Navigation Links -->
+<nav aria-label="Primary Navigation" class="space-y-1">
+<a class="flex items-center gap-3 py-2 pr-3 rounded-r text-primary dark:text-primary border-l-2 border-primary dark:border-primary pl-3 font-label-lg text-label-lg bg-surface-container/60 transition-colors duration-150" href="#console">
+<span class="material-symbols-outlined text-[18px]">dashboard</span>
+<span>Console</span>
+</a>
+<a class="flex items-center gap-3 py-2 pr-3 rounded-r text-on-surface-variant dark:text-on-surface-variant pl-3 font-label-lg text-label-lg hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#transcripts">
+<span class="material-symbols-outlined text-[18px]">call</span>
+<span>Transcripts</span>
+</a>
+<a class="flex items-center gap-3 py-2 pr-3 rounded-r text-on-surface-variant dark:text-on-surface-variant pl-3 font-label-lg text-label-lg hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#schedule">
+<span class="material-symbols-outlined text-[18px]">calendar_month</span>
+<span>Schedule</span>
+</a>
+<a class="flex items-center gap-3 py-2 pr-3 rounded-r text-on-surface-variant dark:text-on-surface-variant pl-3 font-label-lg text-label-lg hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#escalations">
+<span class="material-symbols-outlined text-[18px]">warning</span>
+<span>Escalations</span>
+</a>
+</nav>
+</div>
+<!-- Rail Footer -->
+<div class="pt-4 border-t border-outline-variant px-2">
+<div class="flex items-center gap-2.5">
+<div class="w-7 h-7 rounded-full bg-surface-container-high border border-outline-variant flex items-center justify-center text-on-surface-variant font-label-mono text-label-mono">
+            OL
+          </div>
+<div class="min-w-0">
+<div class="font-label-lg text-label-lg text-on-surface truncate">Operations Lead</div>
+<div class="font-code-sm text-code-sm text-on-surface-variant truncate">Shift: 08:00–20:00 IST</div>
+</div>
+</div>
+</div>
+</aside>
+<!-- Main Content Area -->
+<main class="flex-1 flex flex-col min-w-0 p-4 lg:p-6 gap-4 bg-surface-container-lowest">
+<!-- Summary KPI Row -->
+<section aria-label="Operational Summary KPIs" class="grid grid-cols-1 md:grid-cols-12 gap-4">
+<!-- Tomorrow Visits -->
+<div class="md:col-span-6 bg-surface-container-low border border-outline-variant rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-lg bg-primary/10 border border-primary/25 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[20px]">event_available</span>
+</div>
+<div>
+<div class="font-label-lg text-label-lg text-on-surface-variant">Tomorrow Visits</div>
+<div class="font-headline-sm text-headline-sm text-on-surface">10 Active</div>
+</div>
+</div>
+<div class="flex flex-wrap items-center gap-1.5">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-tertiary/10 border border-tertiary/30 text-tertiary font-label-lg text-label-lg">
+<span class="material-symbols-outlined text-[12px]">hourglass_empty</span>
+<span>3 Pending</span>
+</span>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-secondary/10 border border-secondary/30 text-secondary font-label-lg text-label-lg">
+<span class="material-symbols-outlined text-[12px]">check_circle</span>
+<span>5 Confirmed</span>
+</span>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface-container border border-outline-variant text-on-surface-variant font-label-lg text-label-lg">
+<span class="material-symbols-outlined text-[12px]">cancel</span>
+<span>1 Cancelled</span>
+</span>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-error/10 border border-error/30 text-error font-label-lg text-label-lg">
+<span class="material-symbols-outlined text-[12px]">priority_high</span>
+<span>1 Escalated</span>
+</span>
+</div>
+</div>
+<!-- 3 Technicians Active -->
+<div class="md:col-span-3 bg-surface-container-low border border-outline-variant rounded-xl px-4 py-3 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-lg bg-secondary/10 border border-secondary/25 flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[20px]">engineering</span>
+</div>
+<div>
+<div class="font-label-lg text-label-lg text-on-surface-variant">Field Capacity</div>
+<div class="font-headline-sm text-headline-sm text-on-surface">3 Technicians Active</div>
+</div>
+</div>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-secondary/10 border border-secondary/30 text-secondary font-label-mono text-label-mono">
+<span class="material-symbols-outlined text-[12px]">bolt</span>
+<span>BLR-East</span>
+</span>
+</div>
+<!-- 4 Waiting List Customers -->
+<div class="md:col-span-3 bg-surface-container-low border border-outline-variant rounded-xl px-4 py-3 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-lg bg-tertiary/10 border border-tertiary/25 flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined text-[20px]">queue</span>
+</div>
+<div>
+<div class="font-label-lg text-label-lg text-on-surface-variant">Backfill Pool</div>
+<div class="font-headline-sm text-headline-sm text-on-surface">4 Waiting List Customers</div>
+</div>
+</div>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-primary/10 border border-primary/30 text-primary font-label-mono text-label-mono">
+<span>Auto-Fill</span>
+</span>
+</div>
+</section>
+<!-- Main 3-Column Responsive Grid -->
+<section class="grid grid-cols-1 xl:grid-cols-12 gap-4 flex-1 min-h-0">
+<!-- COLUMN 1: Minimal Phone Simulator (3 cols on xl) -->
+<div class="xl:col-span-3 flex flex-col bg-surface-container-low border border-outline-variant rounded-xl overflow-hidden">
+<div class="px-4 py-3 border-b border-outline-variant flex items-center justify-between bg-surface-container">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-primary">smartphone</span>
+<h2 class="font-title-md text-title-md text-on-surface">Phone Simulator</h2>
+</div>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-secondary/10 border border-secondary/30 text-secondary font-label-lg text-label-lg" id="call-status-pill">
+<span class="material-symbols-outlined text-[12px]">call</span>
+<span>Connected</span>
+</span>
+</div>
+<div class="p-4 flex-1 flex flex-col gap-3">
+<!-- Restrained Dark Smartphone Bezel -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-3.5 flex flex-col gap-3">
+<!-- Visit/Customer Dropdown Selector -->
+<div>
+<label class="block font-label-lg text-label-lg text-on-surface-variant mb-1" for="visit-selector">Active Visit / Customer</label>
+<select class="w-full bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 text-on-surface font-body-sm text-body-sm focus:border-primary focus:ring-0" id="visit-selector">
+<option value="vis-1042">VIS-1042 · Ananya Sharma (LG Washer)</option>
+<option value="vis-1043">VIS-1043 · Rajesh Nair (Samsung Fridge)</option>
+<option value="vis-1044">VIS-1044 · Priya Menon (Bosch Dishwasher)</option>
+<option value="vis-1045">VIS-1045 · Vikram Patel (Daikin Split AC)</option>
+</select>
+</div>
+<!-- Call Control Buttons -->
+<div class="grid grid-cols-3 gap-1.5">
+<button class="inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-primary-container text-on-primary-container hover:opacity-90 transition-opacity font-label-lg text-label-lg" id="btn-start-call" type="button">
+<span class="material-symbols-outlined text-[14px]">call</span>
+<span>Start Call</span>
+</button>
+<button class="inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-transparent border border-outline-variant text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-label-lg text-label-lg" id="btn-no-answer" type="button">
+<span class="material-symbols-outlined text-[14px]">phone_missed</span>
+<span>No Answer</span>
+</button>
+<button class="inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-error/10 border border-error/30 text-error hover:bg-error/20 transition-colors font-label-lg text-label-lg" id="btn-end-call" type="button">
+<span class="material-symbols-outlined text-[14px]">call_end</span>
+<span>End Call</span>
+</button>
+</div>
+<!-- Explicit DTMF Instruction Banner -->
+<div class="px-2.5 py-1.5 rounded bg-primary/10 border border-primary/25 text-primary text-center font-label-mono text-label-mono">
+                Press 1 Confirm · 2 Cancel · 3 Reschedule
+              </div>
+<!-- High-Contrast Accessible 0-9 Keypad Grid -->
+<div aria-label="DTMF Keypad" class="grid grid-cols-3 gap-1.5" role="group">
+<button class="keypad-btn py-2 rounded-lg bg-surface-container-low border border-outline-variant hover:bg-surface-container-high text-on-surface font-label-mono text-label-mono transition-colors" data-key="1" type="button">1</button>
+<button class="keypad-btn py-2 rounded-lg bg-surface-container-low border border-outline-variant hover:bg-surface-container-high text-on-surface font-label-mono text-label-mono transition-colors" data-key="2" type="button">2</button>
+<button class="keypad-btn py-2 rounded-lg bg-surface-container-low border border-outline-variant hover:bg-surface-container-high text-on-surface font-label-mono text-label-mono transition-colors" data-key="3" type="button">3</button>
+<button class="keypad-btn py-2 rounded-lg bg-surface-container-low border border-outline-variant hover:bg-surface-container-high text-on-surface font-label-mono text-label-mono transition-colors" data-key="4" type="button">4</button>
+<button class="keypad-btn py-2 rounded-lg bg-surface-container-low border border-outline-variant hover:bg-surface-container-high text-on-surface font-label-mono text-label-mono transition-colors" data-key="5" type="button">5</button>
+<button class="keypad-btn py-2 rounded-lg bg-surface-container-low border border-outline-variant hover:bg-surface-container-high text-on-surface font-label-mono text-label-mono transition-colors" data-key="6" type="button">6</button>
+<button class="keypad-btn py-2 rounded-lg bg-surface-container-low border border-outline-variant hover:bg-surface-container-high text-on-surface font-label-mono text-label-mono transition-colors" data-key="7" type="button">7</button>
+<button class="keypad-btn py-2 rounded-lg bg-surface-container-low border border-outline-variant hover:bg-surface-container-high text-on-surface font-label-mono text-label-mono transition-colors" data-key="8" type="button">8</button>
+<button class="keypad-btn py-2 rounded-lg bg-surface-container-low border border-outline-variant hover:bg-surface-container-high text-on-surface font-label-mono text-label-mono transition-colors" data-key="9" type="button">9</button>
+<button class="keypad-btn py-2 rounded-lg bg-surface-container-low border border-outline-variant hover:bg-surface-container-high text-on-surface-variant font-label-mono text-label-mono transition-colors" data-key="*" type="button">*</button>
+<button class="keypad-btn py-2 rounded-lg bg-surface-container-low border border-outline-variant hover:bg-surface-container-high text-on-surface font-label-mono text-label-mono transition-colors" data-key="0" type="button">0</button>
+<button class="keypad-btn py-2 rounded-lg bg-surface-container-low border border-outline-variant hover:bg-surface-container-high text-on-surface-variant font-label-mono text-label-mono transition-colors" data-key="#" type="button">#</button>
+</div>
+<!-- Bilingual English/Hindi Text Reply Input + Send -->
+<form class="flex gap-1.5" id="sim-reply-form">
+<input class="flex-1 min-w-0 bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 text-on-surface placeholder:text-on-surface-variant/60 font-body-sm text-body-sm focus:border-primary focus:ring-0" id="sim-reply-input" placeholder="Reply in English or Hindi (e.g., Haan, 11 AM)" type="text"/>
+<button class="px-3 py-1.5 rounded-lg bg-primary-container text-on-primary-container hover:opacity-90 transition-opacity font-label-lg text-label-lg shrink-0" type="submit">
+                  Send
+                </button>
+</form>
+<!-- Optional Browser Speech Playback Toggle -->
+<div class="flex items-center justify-between pt-1 border-t border-outline-variant">
+<span class="font-label-lg text-label-lg text-on-surface-variant flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px]">volume_up</span>
+<span>Browser Speech Playback</span>
+</span>
+<label class="relative inline-flex items-center cursor-pointer">
+<input class="sr-only peer" id="speech-toggle" type="checkbox"/>
+<div class="w-8 h-4 bg-surface-container-high border border-outline-variant rounded-full peer peer-checked:bg-primary-container after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-on-surface after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:after:translate-x-4"></div>
+</label>
+</div>
+</div>
+<!-- Compact 8 Scenario Quick Tests Strip -->
+<div class="mt-auto pt-2">
+<div class="font-label-lg text-label-lg text-on-surface-variant mb-1.5 flex items-center justify-between">
+<span>8 Scenario Quick Tests</span>
+<span class="font-code-sm text-code-sm text-outline">Deterministic</span>
+</div>
+<div class="grid grid-cols-2 gap-1.5">
+<button class="scenario-btn text-left px-2 py-1 rounded bg-surface-container border border-outline-variant hover:bg-surface-container-high text-on-surface font-code-sm text-code-sm truncate transition-colors" data-scenario="confirm" type="button">1. Confirm (EN)</button>
+<button class="scenario-btn text-left px-2 py-1 rounded bg-surface-container border border-outline-variant hover:bg-surface-container-high text-on-surface font-code-sm text-code-sm truncate transition-colors" data-scenario="hindi" type="button">2. Hindi Confirm</button>
+<button class="scenario-btn text-left px-2 py-1 rounded bg-surface-container border border-outline-variant hover:bg-surface-container-high text-on-surface font-code-sm text-code-sm truncate transition-colors" data-scenario="reschedule" type="button">3. Reschedule PM</button>
+<button class="scenario-btn text-left px-2 py-1 rounded bg-surface-container border border-outline-variant hover:bg-surface-container-high text-on-surface font-code-sm text-code-sm truncate transition-colors" data-scenario="cancel" type="button">4. Cancel + Backfill</button>
+<button class="scenario-btn text-left px-2 py-1 rounded bg-surface-container border border-outline-variant hover:bg-surface-container-high text-on-surface font-code-sm text-code-sm truncate transition-colors" data-scenario="faq_cost" type="button">5. Repair Cost FAQ</button>
+<button class="scenario-btn text-left px-2 py-1 rounded bg-surface-container border border-outline-variant hover:bg-surface-container-high text-on-surface font-code-sm text-code-sm truncate transition-colors" data-scenario="no_answer" type="button">6. No Answer Retry</button>
+<button class="scenario-btn text-left px-2 py-1 rounded bg-surface-container border border-outline-variant hover:bg-surface-container-high text-on-surface font-code-sm text-code-sm truncate transition-colors" data-scenario="opt_out" type="button">7. DND / Opt-Out</button>
+<button class="scenario-btn text-left px-2 py-1 rounded bg-surface-container border border-outline-variant hover:bg-surface-container-high text-on-surface font-code-sm text-code-sm truncate transition-colors" data-scenario="escalate" type="button">8. Ambiguous Escalate</button>
+</div>
+</div>
+</div>
+</div>
+<!-- COLUMN 2: Live Call Transcript & LangGraph Inspector (5 cols on xl) -->
+<div class="xl:col-span-5 flex flex-col bg-surface-container-low border border-outline-variant rounded-xl overflow-hidden" id="transcripts">
+<!-- Header & Node Stage Progress Pills -->
+<div class="px-4 py-3 border-b border-outline-variant bg-surface-container flex flex-wrap items-center justify-between gap-2">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-primary">graphic_eq</span>
+<h2 class="font-title-md text-title-md text-on-surface">Live Call Transcript &amp; LangGraph</h2>
+</div>
+<!-- Node Stage Progress Pills: Calling -> Detail -> RAG -> Decision -->
+<div aria-label="LangGraph Execution Stages" class="flex items-center gap-1">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-secondary/10 border border-secondary/30 text-secondary font-label-mono text-label-mono">
+<span class="material-symbols-outlined text-[12px]">check</span>
+<span>Calling</span>
+</span>
+<span class="text-outline-variant font-code-sm text-code-sm">→</span>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-secondary/10 border border-secondary/30 text-secondary font-label-mono text-label-mono">
+<span class="material-symbols-outlined text-[12px]">check</span>
+<span>Detail</span>
+</span>
+<span class="text-outline-variant font-code-sm text-code-sm">→</span>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-primary/15 border border-primary/40 text-primary font-label-mono text-label-mono">
+<span class="material-symbols-outlined text-[12px]">sync</span>
+<span>RAG</span>
+</span>
+<span class="text-outline-variant font-code-sm text-code-sm">→</span>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface-container-high border border-outline-variant text-on-surface-variant font-label-mono text-label-mono">
+<span>Decision</span>
+</span>
+</div>
+</div>
+<!-- Cross-DB Sync Banner -->
+<div class="px-4 py-2 bg-secondary/10 border-b border-secondary/25 flex items-center justify-between gap-2">
+<div class="flex items-center gap-2 text-secondary font-label-lg text-label-lg">
+<span class="material-symbols-outlined text-[15px]">sync_alt</span>
+<span>Cross-DB Sync: PostgreSQL visit_id=VIS-1042 &amp; MongoDB transcript_doc synced (14ms)</span>
+</div>
+<span class="font-code-sm text-code-sm text-secondary">OK</span>
+</div>
+<!-- Transcript Turns -->
+<div class="p-4 space-y-3 flex-1 overflow-y-auto max-h-[340px]" id="transcript-feed">
+<!-- AI Agent Turn -->
+<div class="flex flex-col gap-1">
+<div class="flex items-center justify-between">
+<span class="inline-flex items-center gap-1.5 font-label-lg text-label-lg text-primary">
+<span class="material-symbols-outlined text-[14px]">smart_toy</span>
+<span>AI Agent (Luna)</span>
+</span>
+<span class="font-label-mono text-label-mono text-outline">14:22:04 IST</span>
+</div>
+<div class="bg-surface-container border border-outline-variant rounded-lg p-3 text-on-surface font-body-sm text-body-sm">
+                Namaste Ananya ji, this is Luna Line calling to confirm your LG Washing Machine technician visit tomorrow between 10:00 AM and 12:00 PM IST. Press 1 to Confirm, 2 to Cancel, or 3 to Reschedule.
+              </div>
+</div>
+<!-- Customer Turn -->
+<div class="flex flex-col gap-1">
+<div class="flex items-center justify-between">
+<span class="inline-flex items-center gap-1.5 font-label-lg text-label-lg text-secondary">
+<span class="material-symbols-outlined text-[14px]">person</span>
+<span>Customer (Ananya Sharma)</span>
+</span>
+<span class="font-label-mono text-label-mono text-outline">14:22:18 IST</span>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-3 text-on-surface font-body-sm text-body-sm">
+                Haan, 10 to 12 works. Gate number 4 near Indiranagar Metro. Also, how much will the drum bearing replacement cost?
+              </div>
+</div>
+<!-- AI Agent Turn -->
+<div class="flex flex-col gap-1">
+<div class="flex items-center justify-between">
+<span class="inline-flex items-center gap-1.5 font-label-lg text-label-lg text-primary">
+<span class="material-symbols-outlined text-[14px]">smart_toy</span>
+<span>AI Agent (Luna)</span>
+</span>
+<span class="font-label-mono text-label-mono text-outline">14:22:21 IST</span>
+</div>
+<div class="bg-surface-container border border-outline-variant rounded-lg p-3 text-on-surface font-body-sm text-body-sm">
+                Thank you, your visit is confirmed for tomorrow 10:00–12:00 IST. I have noted Gate 4 near Indiranagar Metro. Regarding repair costs, I cannot quote exact part or labor pricing over the phone—our technician will provide a written estimate after inspection.
+              </div>
+</div>
+</div>
+<!-- Structured Extraction JSON & Grounded FAQ Citation -->
+<div class="p-4 border-t border-outline-variant bg-surface-container/50 space-y-3">
+<!-- Structured Extraction JSON Summary Block -->
+<div>
+<div class="flex items-center justify-between mb-1.5">
+<span class="font-label-lg text-label-lg text-on-surface-variant flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px] text-primary">data_object</span>
+<span>Structured Extraction (JSON)</span>
+</span>
+<span class="font-code-sm text-code-sm text-secondary">Schema v1.2 Valid</span>
+</div>
+<pre class="bg-surface-container-lowest border border-outline-variant rounded-lg p-3 font-code-sm text-code-sm text-on-surface overflow-x-auto" id="extraction-json">{
+  "appliance_issue": "LG Front-Load Washer — Drum noise / bearing",
+  "landmark": "Gate 4, near Indiranagar Metro",
+  "normalized_ist_window": "2025-05-15T10:00:00+05:30 / 12:00:00+05:30",
+  "missing_or_uncertain_fields": []
+}</pre>
+</div>
+<!-- Grounded FAQ Citation Box -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-3 flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<span class="inline-flex items-center gap-1.5 font-label-lg text-label-lg text-tertiary">
+<span class="material-symbols-outlined text-[14px]">menu_book</span>
+<span>Grounded FAQ Citation</span>
+</span>
+<span class="font-label-mono text-label-mono text-on-surface-variant">Source: FAQ-PRICING-04</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+<strong class="text-error font-medium">Repair-Cost Abstention Policy:</strong> Agent abstained from quoting drum bearing replacement cost. Grounded response instructs technician on-site written estimate.
+              </p>
+</div>
+</div>
+</div>
+<!-- COLUMN 3: Schedule, Waitlist & Escalation Queue (4 cols on xl) -->
+<div class="xl:col-span-4 flex flex-col gap-4 min-h-0" id="schedule">
+<!-- Tomorrow Schedule Grouped by 3 Technicians -->
+<div class="bg-surface-container-low border border-outline-variant rounded-xl overflow-hidden">
+<div class="px-4 py-3 border-b border-outline-variant bg-surface-container flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-primary">calendar_month</span>
+<h2 class="font-title-md text-title-md text-on-surface">Tomorrow Schedule (IST)</h2>
+</div>
+<span class="font-label-mono text-label-mono text-on-surface-variant">3 Technicians</span>
+</div>
+<div class="p-3 space-y-3 max-h-[260px] overflow-y-auto">
+<!-- Tech 1 -->
+<div class="space-y-1.5">
+<div class="flex items-center justify-between px-1">
+<span class="font-label-lg text-label-lg text-on-surface">Tech 01 · Karthik R.</span>
+<span class="font-code-sm text-code-sm text-on-surface-variant">Indiranagar</span>
+</div>
+<div class="grid grid-cols-1 gap-1">
+<div class="flex items-center justify-between px-2.5 py-1.5 rounded bg-surface-container border border-outline-variant">
+<span class="font-label-mono text-label-mono text-on-surface-variant">10:00–12:00</span>
+<span class="font-body-sm text-body-sm text-on-surface truncate mx-2">Ananya Sharma (LG Washer)</span>
+<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-secondary/10 border border-secondary/30 text-secondary font-code-sm text-code-sm">Confirmed</span>
+</div>
+<div class="flex items-center justify-between px-2.5 py-1.5 rounded bg-surface-container-lowest border border-outline-variant border-dashed">
+<span class="font-label-mono text-label-mono text-outline">12:30–14:30</span>
+<span class="font-body-sm text-body-sm text-outline mx-2">Open Slot</span>
+<span class="font-code-sm text-code-sm text-outline">Available</span>
+</div>
+</div>
+</div>
+<!-- Tech 2 -->
+<div class="space-y-1.5">
+<div class="flex items-center justify-between px-1">
+<span class="font-label-lg text-label-lg text-on-surface">Tech 02 · Suresh M.</span>
+<span class="font-code-sm text-code-sm text-on-surface-variant">Koramangala</span>
+</div>
+<div class="grid grid-cols-1 gap-1">
+<div class="flex items-center justify-between px-2.5 py-1.5 rounded bg-surface-container border border-outline-variant">
+<span class="font-label-mono text-label-mono text-on-surface-variant">10:00–12:00</span>
+<span class="font-body-sm text-body-sm text-on-surface truncate mx-2">Rajesh Nair (Samsung Fridge)</span>
+<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-tertiary/10 border border-tertiary/30 text-tertiary font-code-sm text-code-sm">Pending</span>
+</div>
+<div class="flex items-center justify-between px-2.5 py-1.5 rounded bg-surface-container border border-outline-variant">
+<span class="font-label-mono text-label-mono text-on-surface-variant">15:00–17:00</span>
+<span class="font-body-sm text-body-sm text-on-surface truncate mx-2">Priya Menon (Bosch DW)</span>
+<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-secondary/10 border border-secondary/30 text-secondary font-code-sm text-code-sm">Confirmed</span>
+</div>
+</div>
+</div>
+<!-- Tech 3 -->
+<div class="space-y-1.5">
+<div class="flex items-center justify-between px-1">
+<span class="font-label-lg text-label-lg text-on-surface">Tech 03 · Deepak V.</span>
+<span class="font-code-sm text-code-sm text-on-surface-variant">Whitefield</span>
+</div>
+<div class="grid grid-cols-1 gap-1">
+<div class="flex items-center justify-between px-2.5 py-1.5 rounded bg-surface-container border border-outline-variant">
+<span class="font-label-mono text-label-mono text-on-surface-variant">11:00–13:00</span>
+<span class="font-body-sm text-body-sm text-on-surface truncate mx-2">Vikram Patel (Daikin AC)</span>
+<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-error/10 border border-error/30 text-error font-code-sm text-code-sm">Escalated</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Waiting List Panel -->
+<div class="bg-surface-container-low border border-outline-variant rounded-xl overflow-hidden">
+<div class="px-4 py-2.5 border-b border-outline-variant bg-surface-container flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-tertiary">queue</span>
+<h2 class="font-title-md text-title-md text-on-surface">Waiting List (Backfill)</h2>
+</div>
+<span class="font-label-mono text-label-mono text-on-surface-variant">4 Customers</span>
+</div>
+<div class="p-3 space-y-2">
+<div class="flex items-center justify-between px-2.5 py-2 rounded bg-surface-container border border-outline-variant">
+<div class="min-w-0">
+<div class="font-body-sm text-body-sm text-on-surface truncate">Meera Krishnan · IFB Microwave</div>
+<div class="font-code-sm text-code-sm text-on-surface-variant">Backfilled into 12:30–14:30 IST</div>
+</div>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-tertiary/10 border border-tertiary/30 text-tertiary font-label-lg text-label-lg shrink-0">
+<span class="material-symbols-outlined text-[12px]">hourglass_top</span>
+<span>Awaiting Confirmation</span>
+</span>
+</div>
+<div class="flex items-center justify-between px-2.5 py-2 rounded bg-surface-container-lowest border border-outline-variant">
+<div class="min-w-0">
+<div class="font-body-sm text-body-sm text-on-surface truncate">Arjun Deshmukh · Whirlpool Dryer</div>
+<div class="font-code-sm text-code-sm text-on-surface-variant">Prefers Afternoon IST</div>
+</div>
+<span class="font-code-sm text-code-sm text-outline shrink-0">Standby #2</span>
+</div>
+</div>
+</div>
+<!-- Human Escalation Queue -->
+<div class="bg-surface-container-low border border-outline-variant rounded-xl overflow-hidden flex-1 flex flex-col" id="escalations">
+<div class="px-4 py-2.5 border-b border-outline-variant bg-surface-container flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-error">warning</span>
+<h2 class="font-title-md text-title-md text-on-surface">Human Escalation Queue</h2>
+</div>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-error/10 border border-error/30 text-error font-label-mono text-label-mono">1 Active</span>
+</div>
+<div class="p-3 space-y-2.5 flex-1">
+<div class="bg-surface-container border border-error/30 rounded-lg p-3 space-y-2.5" id="escalation-card">
+<div class="flex items-start justify-between gap-2">
+<div>
+<div class="font-title-md text-title-md text-on-surface">VIS-1045 · Vikram Patel</div>
+<div class="font-code-sm text-code-sm text-error">Reason: AMBIGUOUS_WINDOW_CONFLICT</div>
+</div>
+<span class="font-label-mono text-label-mono text-on-surface-variant">14:18 IST</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+                  Rule Context: Customer requested "either morning or late evening after 8 PM", which exceeds Tech 03 shift boundary (18:00 IST).
+                </p>
+<!-- Guarded Operator Resolution Buttons -->
+<div class="flex flex-wrap gap-1.5 pt-1">
+<button class="esc-action-btn px-2 py-1 rounded bg-secondary/10 border border-secondary/30 text-secondary hover:bg-secondary/20 font-label-lg text-label-lg transition-colors" data-action="Confirm" type="button">Confirm</button>
+<button class="esc-action-btn px-2 py-1 rounded bg-primary/10 border border-primary/30 text-primary hover:bg-primary/20 font-label-lg text-label-lg transition-colors" data-action="Reschedule" type="button">Reschedule</button>
+<button class="esc-action-btn px-2 py-1 rounded bg-surface-container-high border border-outline-variant text-on-surface-variant hover:text-on-surface font-label-lg text-label-lg transition-colors" data-action="Cancel" type="button">Cancel</button>
+<button class="esc-action-btn px-2 py-1 rounded bg-error/10 border border-error/30 text-error hover:bg-error/20 font-label-lg text-label-lg transition-colors" data-action="Opt-Out" type="button">Opt-Out</button>
+<button class="esc-action-btn px-2 py-1 rounded bg-surface-container-high border border-outline-variant text-on-surface hover:bg-surface-bright font-label-lg text-label-lg transition-colors" data-action="Follow-Up" type="button">Follow-Up</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+</main>
+</div>
+<!-- Subtle Operational Toast -->
+<div class="fixed bottom-4 right-4 z-50 hidden items-center gap-2 px-3.5 py-2 rounded-lg bg-surface-container-high border border-outline-variant text-on-surface font-label-lg text-label-lg" id="ops-toast">
+<span class="material-symbols-outlined text-[16px] text-secondary">check_circle</span>
+<span id="ops-toast-msg">Action recorded</span>
+</div>
+<script>
+    (function () {
+      const toast = document.getElementById('ops-toast');
+      const toastMsg = document.getElementById('ops-toast-msg');
+      const transcriptFeed = document.getElementById('transcript-feed');
+      const extractionJson = document.getElementById('extraction-json');
+      const callStatusPill = document.getElementById('call-status-pill');
+
+      function showToast(msg) {
+        toastMsg.textContent = msg;
+        toast.classList.remove('hidden');
+        toast.classList.add('flex');
+        setTimeout(() => {
+          toast.classList.add('hidden');
+          toast.classList.remove('flex');
+        }, 2400);
+      }
+
+      document.getElementById('copy-trace-btn').addEventListener('click', () => {
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText('lunaline-evaluation').catch(() => {});
+        }
+        showToast('Copied Trace Project: lunaline-evaluation');
+      });
+
+      document.getElementById('reset-demo-btn').addEventListener('click', () => {
+        showToast('Demo state reset to deterministic baseline');
+      });
+
+      function appendTurn(speaker, text, isAgent) {
+        const now = new Date();
+        const ist = now.toLocaleTimeString('en-IN', { hour12: false, timeZone: 'Asia/Kolkata' }) + ' IST';
+        const wrapper = document.createElement('div');
+        wrapper.className = 'flex flex-col gap-1';
+        wrapper.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="inline-flex items-center gap-1.5 font-label-lg text-label-lg ${isAgent ? 'text-primary' : 'text-secondary'}">
+              <span class="material-symbols-outlined text-[14px]">${isAgent ? 'smart_toy' : 'person'}</span>
+              <span>${isAgent ? 'AI Agent (Luna)' : 'Customer'}</span>
+            </span>
+            <span class="font-label-mono text-label-mono text-outline">${ist}</span>
+          </div>
+          <div class="${isAgent ? 'bg-surface-container' : 'bg-surface-container-lowest'} border border-outline-variant rounded-lg p-3 text-on-surface font-body-sm text-body-sm"></div>
+        `;
+        wrapper.querySelector('div:last-child').textContent = text;
+        transcriptFeed.appendChild(wrapper);
+        transcriptFeed.scrollTop = transcriptFeed.scrollHeight;
+      }
+
+      document.querySelectorAll('.keypad-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const key = btn.getAttribute('data-key');
+          appendTurn('Customer', `[DTMF Input: ${key}]`, false);
+          if (key === '1') {
+            appendTurn('AI Agent (Luna)', 'Confirmed via DTMF 1. Your technician visit is locked for tomorrow.', true);
+          } else if (key === '2') {
+            appendTurn('AI Agent (Luna)', 'Cancelled via DTMF 2. Slot released to Waiting List backfill.', true);
+          } else if (key === '3') {
+            appendTurn('AI Agent (Luna)', 'Reschedule requested via DTMF 3. Please state your preferred IST window.', true);
+          }
+        });
+      });
+
+      document.getElementById('sim-reply-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('sim-reply-input');
+        const val = input.value.trim();
+        if (!val) return;
+        appendTurn('Customer', val, false);
+        input.value = '';
+        setTimeout(() => {
+          appendTurn('AI Agent (Luna)', 'Understood. Updating structured extraction and verifying technician IST slot availability.', true);
+        }, 350);
+      });
+
+      document.getElementById('btn-start-call').addEventListener('click', () => {
+        callStatusPill.innerHTML = '<span class="material-symbols-outlined text-[12px]">call</span><span>Connected</span>';
+        showToast('Simulated call started');
+      });
+
+      document.getElementById('btn-no-answer').addEventListener('click', () => {
+        callStatusPill.innerHTML = '<span class="material-symbols-outlined text-[12px]">phone_missed</span><span>No Answer</span>';
+        appendTurn('AI Agent (Luna)', 'No answer after 25s. Scheduled automatic retry #2 in 30 minutes.', true);
+      });
+
+      document.getElementById('btn-end-call').addEventListener('click', () => {
+        callStatusPill.innerHTML = '<span class="material-symbols-outlined text-[12px]">call_end</span><span>Ended</span>';
+        showToast('Call session terminated');
+      });
+
+      document.querySelectorAll('.scenario-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const sc = btn.getAttribute('data-scenario');
+          showToast(`Loaded scenario: ${btn.textContent}`);
+          if (sc === 'hindi') {
+            extractionJson.textContent = JSON.stringify({
+              appliance_issue: "LG Front-Load Washer — Drum noise",
+              landmark: "Indiranagar Metro Gate 4",
+              normalized_ist_window: "2025-05-15T10:00:00+05:30 / 12:00:00+05:30",
+              missing_or_uncertain_fields: []
+            }, null, 2);
+          } else if (sc === 'escalate') {
+            extractionJson.textContent = JSON.stringify({
+              appliance_issue: "Daikin Split AC — Low cooling",
+              landmark: "Whitefield Main Rd",
+              normalized_ist_window: null,
+              missing_or_uncertain_fields: ["normalized_ist_window"]
+            }, null, 2);
+          }
+        });
+      });
+
+      document.querySelectorAll('.esc-action-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const action = btn.getAttribute('data-action');
+          showToast(`Escalation VIS-1045 resolved: ${action}`);
+        });
+      });
+    })();
+  </script>
+</body></html>

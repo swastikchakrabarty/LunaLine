@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 680" width="1120" height="680" role="img" aria-label="Luna Line Multi-Agent LangGraph and Deterministic Scheduling Flow">
+  <defs>
+    <style>
+      .bg { fill: #0b0e14; }
+      .panel { fill: #121722; stroke: #334155; stroke-width: 1.5; rx: 10; ry: 10; }
+      .node-agent { fill: #1a2234; stroke: #6366f1; stroke-width: 1.8; rx: 10; ry: 10; }
+      .node-rag { fill: #132536; stroke: #38bdf8; stroke-width: 1.8; rx: 10; ry: 10; }
+      .node-decision { fill: #182b24; stroke: #34d399; stroke-width: 1.8; rx: 10; ry: 10; }
+      .node-warn { fill: #2c1622; stroke: #fb7185; stroke-width: 1.8; rx: 10; ry: 10; }
+      .title { fill: #e2e8f0; font-family: system-ui, -apple-system, sans-serif; font-size: 16px; font-weight: 700; }
+      .label { fill: #e2e8f0; font-family: system-ui, -apple-system, sans-serif; font-size: 13px; font-weight: 600; }
+      .sub { fill: #94a3b8; font-family: ui-monospace, monospace; font-size: 11px; }
+      .edge { stroke: #64748b; stroke-width: 1.8; fill: none; marker-end: url(#arrow); }
+      .edge-accent { stroke: #818cf8; stroke-width: 2; fill: none; marker-end: url(#arrow-accent); }
+      .edge-sky { stroke: #38bdf8; stroke-width: 1.8; fill: none; stroke-dasharray: 5 4; marker-end: url(#arrow-sky); }
+      .edge-warn { stroke: #fb7185; stroke-width: 1.8; fill: none; marker-end: url(#arrow-warn); }
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#64748b"/></marker>
+    <marker id="arrow-accent" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#818cf8"/></marker>
+    <marker id="arrow-sky" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#38bdf8"/></marker>
+    <marker id="arrow-warn" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#fb7185"/></marker>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="1120" height="680"/>
+  <text x="32" y="40" class="title">Luna Line — LangGraph Orchestration &amp; Deterministic Decision Architecture</text>
+  <text x="32" y="60" class="sub">Timezone: Asia/Kolkata (IST -> UTC) | Guarded by PostgreSQL GiST &amp; PII-Redacted LangSmith Spans</text>
+
+  <!-- Entry & Guard -->
+  <rect class="panel" x="32" y="92" width="210" height="72"/>
+  <text x="48" y="122" class="label">1. Call / Webhook Trigger</text>
+  <text x="48" y="142" class="sub">MockTelephonyProvider + FastAPI</text>
+
+  <rect class="node-warn" x="32" y="210" width="210" height="66"/>
+  <text x="48" y="238" class="label">Opt-Out Gate (PG Check)</text>
+  <text x="48" y="258" class="sub">do_not_call=true -> 409 Block</text>
+
+  <!-- LangGraph Box -->
+  <rect class="panel" x="285" y="88" width="530" height="440"/>
+  <text x="303" y="114" class="sub">COMPILED LANGGRAPH STATEGRAPH (CallGraphState)</text>
+
+  <rect class="node-agent" x="315" y="140" width="215" height="90"/>
+  <text x="331" y="168" class="label">Calling Agent</text>
+  <text x="331" y="188" class="sub">EN/HI DTMF (1, 2, 3)</text>
+  <text x="331" y="205" class="sub">Bounded Retries (7) / No-Answer</text>
+  <text x="331" y="222" class="sub">Persistent Opt-Out</text>
+
+  <rect class="node-agent" x="575" y="140" width="215" height="90"/>
+  <text x="591" y="168" class="label">Detail Agent</text>
+  <text x="591" y="188" class="sub">LangChain Structured JSON</text>
+  <text x="591" y="205" class="sub">Issue + Landmark + IST->UTC</text>
+  <text x="591" y="222" class="sub">Hazards / Vague Time / Mind-Change</text>
+
+  <rect class="node-rag" x="445" y="285" width="230" height="84"/>
+  <text x="461" y="312" class="label">RAG FAQ Node</text>
+  <text x="461" y="331" class="sub">SyntheticFaqRetriever (BaseRetriever)</text>
+  <text x="461" y="348" class="sub">Rs 299 Inspection vs Repair Abstain</text>
+
+  <rect class="node-decision" x="360" y="422" width="380" height="84"/>
+  <text x="378" y="450" class="label">Decision Agent (Deterministic, Zero LLM)</text>
+  <text x="378" y="469" class="sub">Rule Codes: RULE_CONFIRMED_SLOT, RULE_URGENT_HAZARD...</text>
+  <text x="378" y="486" class="sub">No autonomous confirmation on errors/ambiguity</text>
+
+  <!-- Right Column Storage & Handoffs -->
+  <rect class="node-decision" x="855" y="120" width="230" height="125"/>
+  <text x="872" y="148" class="label">PostgreSQL 18 (Truth)</text>
+  <text x="872" y="168" class="sub">- bookings (GiST excl constraint)</text>
+  <text x="872" y="185" class="sub">- atomic reschedule &amp; waitlist</text>
+  <text x="872" y="202" class="sub">- customers.do_not_call</text>
+  <text x="872" y="219" class="sub">- scheduling_decisions</text>
+
+  <rect class="node-warn" x="855" y="278" width="230" height="105"/>
+  <text x="872" y="306" class="label">Human Handoff Queue</text>
+  <text x="872" y="326" class="sub">Urgent hazard, vague time,</text>
+  <text x="872" y="343" class="sub">repair quote, full conflict, errors</text>
+  <text x="872" y="360" class="sub">Idempotent operator resolution</text>
+
+  <rect class="node-rag" x="855" y="415" width="230" height="110"/>
+  <text x="872" y="443" class="label">MongoDB + LangSmith</text>
+  <text x="872" y="463" class="sub">Transcripts, JSON, Agent Logs</text>
+  <text x="872" y="480" class="sub">$setOnInsert dedup + fallback</text>
+  <text x="872" y="497" class="sub">PII-redacted telemetry spans</text>
+
+  <!-- Edges -->
+  <path class="edge" d="M137,164 L137,208"/>
+  <path class="edge-accent" d="M242,128 L313,180"/>
+  <path class="edge-accent" d="M530,178 L573,178"/>
+  <path class="edge-sky" d="M445,230 L495,283"/>
+  <path class="edge-sky" d="M675,230 L625,283"/>
+  <path class="edge-warn" d="M560,369 L560,420"/>
+  <path class="edge" d="M390,230 L390,420"/>
+  <path class="edge-warn" d="M710,230 L710,420"/>
+  <path class="edge-accent" d="M740,455 L853,200"/>
+  <path class="edge-warn" d="M740,468 L853,335"/>
+  <path class="edge-sky" d="M740,482 L853,475"/>
+
+  <text x="32" y="645" class="sub">Legend: Purple = Primary Agent Transition | Dashed Blue = RAG / Non-Authoritative Telemetry | Coral = Guard / Escalation | Green = Authoritative ACID Engine</text>
+</svg>
+

@@ -1,0 +1,47 @@
+{
+  "kb_version": "2026.1-synthetic",
+  "disclaimer": "SYNTHETIC DEMO KNOWLEDGE BASE ONLY — NOT REAL SHRAMII OR LIVE VENDOR PRICING.",
+  "entries": [
+    {
+      "doc_id": "faq-hours-01",
+      "title": "Business Hours and Service Days",
+      "category": "hours",
+      "keywords_en": ["hours", "timing", "time", "open", "close", "business hours", "working days", "sunday", "saturday"],
+      "keywords_hi": ["समय", "कब खुलता", "कब बंद", "वर्किंग आवर्स", "टाइम", "samay", "timing", "kitne baje", "khulta"],
+      "content": "Synthetic Demo Policy: Standard technician visits operate from 09:00 AM to 06:00 PM IST (Asia/Kolkata), Monday through Saturday. Sunday bookings require manual coordinator scheduling."
+    },
+    {
+      "doc_id": "faq-inspection-01",
+      "title": "Sample Diagnostic Inspection Fee",
+      "category": "inspection_fee",
+      "keywords_en": ["inspection fee", "visit charge", "diagnostic fee", "visiting charge", "inspection charge", "checkup fee"],
+      "keywords_hi": ["निरीक्षण शुल्क", "विजिट चार्ज", "जांच शुल्क", "inspection charge", "visit charge", "kitna visit charge"],
+      "content": "Synthetic Demo Policy (not real Shramii pricing): The sample diagnostic visit and inspection fee is ₹299 INR. This covers technician arrival and initial diagnosis only; actual repair labor and spare-part quotes are NOT included and cannot be estimated without physical inspection or human specialist review."
+    },
+    {
+      "doc_id": "faq-policy-cancel-01",
+      "title": "Cancellation and Rescheduling Policy",
+      "category": "policy",
+      "keywords_en": ["cancel", "cancellation", "reschedule", "postpone", "change slot", "cancellation fee", "penalty"],
+      "keywords_hi": ["कैंसल", "रद्द", "रीशेड्यूल", "cancel charge", "reschedule", "samay badalna"],
+      "content": "Synthetic Demo Policy: Customers may cancel (Press 2) or request a reschedule (Press 3) ahead of their visit with zero cancellation fee under this demo policy. Rescheduled visits only receive a confirmed new slot after deterministic schedule availability verification."
+    },
+    {
+      "doc_id": "faq-appliances-01",
+      "title": "Supported Household Appliances",
+      "category": "appliances",
+      "keywords_en": ["appliances", "washing machine", "fridge", "refrigerator", "ac", "microwave", "dishwasher", "dryer", "induction"],
+      "keywords_hi": ["वॉशिंग मशीन", "फ्रिज", "एसी", "माइक्रोवेव", "डिशवॉशर", "कौन से उपकरण"],
+      "content": "Synthetic Demo Policy: Service technicians handle washing machines, dryers, refrigerators, freezers, air conditioners, dishwashers, microwaves, and induction cooktops."
+    },
+    {
+      "doc_id": "faq-prep-01",
+      "title": "Visit Preparation and Urgent Hazard Escalation",
+      "category": "preparation",
+      "keywords_en": ["prepare", "preparation", "visit prep", "someone home", "adult", "urgent", "hazard"],
+      "keywords_hi": ["तैयारी", "घर पर", "जरूरी", "खतरा", "taiyari"],
+      "content": "Synthetic Demo Policy: Please keep clear physical access to the appliance and ensure an adult (18+) is present at the address landmark. For urgent appliance hazards (such as a burning smell, smoke, or sparks), our system escalates immediately to a human specialist without providing DIY repair instructions."
+    }
+  ]
+}
+

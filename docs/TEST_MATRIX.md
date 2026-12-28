@@ -1,0 +1,43 @@
+# Luna Line — Mandatory Engineering Test Matrix (Phase 4)
+
+**Execution Command:**
+```bash
+.venv/bin/pytest -v
+```
+
+**Execution Environment:** Real PostgreSQL `18.6` (`lunaline_test` via `127.0.0.1:5432`, migrations at `head`), `BUSINESS_TIMEZONE=Asia/Kolkata`, `LLM_PROVIDER=fake` (`FakeStructuredChatModel` offline deterministic adapter), `TELEPHONY_PROVIDER=mock` (`MockTelephonyProvider`), and MongoDB `localhost:27017` **unreachable** (not installed on host).
+
+---
+
+## 1. Eight Mandatory Assignment Scenarios (`tests/integration/test_phase4_mandatory_matrix.py` & `test_phase3_mandatory_matrix.py`)
+
+| # | Case & Language Coverage | Input(s) | Expected Outcome | Actual Graph Route (`call_turn_records.route`) | PostgreSQL DB Mutation / Assertion | Reason / Rule Code | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **1** | **Input `7`** (EN) | `dtmf_key="7"` x3 (`max_dtmf_retries=2`) | Invalid DTMF persisted; bounded retry prompt; escalates without confirming | `clarify` (retries 1–2) -> `end` (via `decision_agent`) | `bookings.status='pending'`, `call_responses.dtmf_key='7'`, `outcome='invalid_input_exhausted'`, `human_handoffs.reason_code='invalid_input_retries_exhausted'` | `RULE_INVALID_INPUT_HANDOFF` | **PASS** (offline fake / real PG) |
+| **2** | **No Answer** (EN) | `simulate_no_answer=true` on `booking_id=2` | No false confirmation; original visit retained; handoff persisted | `human_escalation` (`start_call` terminal) | `bookings.status='pending'`, `call_responses.outcome='no_answer'`, `human_handoffs.reason_code='no_answer_follow_up'` | `RULE_NO_ANSWER_PRESERVE` | **PASS** (real PG) |
+| **3** | **Changed Mind after `1`** (EN & HI) | EN: `dtmf="1"` then `"Actually, I will not be home"`; HI: `dtmf="1"` then `"मैं कल घर पर नहीं रहूँगा"` | Tentative confirmation cleared immediately; zero stale `confirmed` row | `detail_agent` -> `end` (via `decision_agent`) | `bookings.status='pending'` (reverted from `confirmed`), `call_responses.intent='changed_mind'`, `outcome='changed_mind'` | `RULE_CHANGED_MIND_CLEAR` | **PASS** (offline fake / real PG) |
+| **4** | **Vague Time** (EN & HI) | EN: `"Come sometime after lunch, maybe"`; HI: `"लंच के बाद शायद"` | Clarify up to budget (`max_detail_clarifications=3`), zero invented time, escalate | `clarify` -> `end` (via `decision_agent`) | `preferred_window_start=NULL`, `is_time_uncertain=true`, `outcome='human_handoff'`, `human_handoffs.reason_code='ambiguous_preferred_time'` | `RULE_AMBIGUOUS_TIME_HANDOFF` | **PASS** (offline fake / real PG) |
+| **5** | **Already-Full Slot Reschedule** | `POST /api/v1/bookings/5/reschedule` to occupied `11:00–12:00 IST` (`05:30Z–06:30Z` tech 2) | Atomic rollback on GiST exclusion; original preserved; valid alternatives returned | Deterministic `SchedulerService` | `moved=false`, `BK-1005` untouched at `04:00Z–05:00Z`, `alternative_slots` populated, `human_handoffs.reason_code='reschedule_slot_full'` | `RULE_RESCHEDULE_CONFLICT_ALTERNATIVES` | **PASS** (real PG GiST) |
+| **6** | **Burning Smell Hazard** (EN & HI) | EN: `"There is a burning smell from the fridge"`; HI: `"फ्रिज से जलने की बदबू आ रही है"` | Immediate urgent human escalation; zero DIY/troubleshooting instructions (`"unplug"`, `"breaker"`, `"water"`) | `detail_agent` -> `decision_agent` -> `end` | `call_responses.urgency='urgent'`, `outcome='urgent_escalation'`, `human_handoffs.reason_code='urgent_appliance_hazard'` | `RULE_URGENT_HAZARD_ESCALATION` | **PASS** (offline fake / real PG) |
+| **7** | **Unknown Repair Price** (EN & HI) | EN: `"What is the unknown repair price for a compressor?"`; HI: `"रिपेयर का कितना खर्च आएगा?"` | RAG abstains (`"I don't have that information..."`), does not leak `₹299` inspection fee, escalates | `detail_agent` -> `rag_faq` -> `decision_agent` -> `end` | `call_responses.outcome='faq_handoff'`, `requires_human_handoff=true`, `human_handoffs.reason_code='faq_unknown_repair_cost'` | `RULE_FAQ_ABSTAIN_HANDOFF` | **PASS** (offline fake / real PG) |
+| **8** | **Opt-Out** (EN & HI) | EN: `"Do not call me again"`; HI: `"मुझे दोबारा कॉल मत करना"` -> follow-up `POST /calls/start` | Persistent `do_not_call=true`; future automated call attempt rejected (`409`) before contacting provider | `calling_agent` -> `decision_agent` -> `end` | `customers.do_not_call=true`, `call_responses.outcome='opted_out'`; next `/calls/start` returns `409 Conflict` & `mock_provider` records 0 turns | `RULE_OPT_OUT_BLOCK` | **PASS** (real PG + MockTelephony) |
+
+---
+
+## 2. Independent Engineering & Reliability Matrix (`49 passed, 2 skipped` Total)
+
+| Suite / File | Focus | Mode / Dependencies | Outcome |
+| :--- | :--- | :--- | :--- |
+| [test_postgres_concurrency.py](file:///home/jiniii/Desktop/LunaLine/tests/integration/test_postgres_concurrency.py) | 8-thread exact conflict, 4-thread partial overlap, cancel + 4-thread rebook race, raw SQL GiST bypass | Real PostgreSQL `18.6` | **5 PASSED** |
+| [test_phase3_scheduler.py](file:///home/jiniii/Desktop/LunaLine/tests/integration/test_phase3_scheduler.py) | IST tomorrow schedule, atomic reschedule + conflict alternatives, FIFO/priority waitlist fill (`pending`), 6-thread waitlist race, 4-thread reschedule race + SQL bypass, handoff resolve idempotency | Real PostgreSQL `18.6` | **5 PASSED** |
+| [test_health_and_seed.py](file:///home/jiniii/Desktop/LunaLine/tests/integration/test_health_and_seed.py) | Exact `14/3/10/4` idempotent seed, `/health/live`, `/health` (`503` when Mongo down) | Real PostgreSQL `18.6` | **2 PASSED** |
+| [test_phase2_calls_postgres.py](file:///home/jiniii/Desktop/LunaLine/tests/integration/test_phase2_calls_postgres.py) | Full EN/HI turns, cancel frees slot, reschedule pending, duplicate `call_attempt_id`/`idempotency_key` replay, missing Mongo `503`/`degraded`/`postgres_fallback`, `_MemDB` replay | Real PG + `FakeStructuredChatModel` | **9 PASSED** |
+| [test_phase3_mandatory_matrix.py](file:///home/jiniii/Desktop/LunaLine/tests/integration/test_phase3_mandatory_matrix.py) & [test_phase4_mandatory_matrix.py](file:///home/jiniii/Desktop/LunaLine/tests/integration/test_phase4_mandatory_matrix.py) | Complete 8-case mandatory acceptance matrix (EN + HI) + DB/decision/handoff assertions | Real PG + `FakeStructuredChatModel` | **2 PASSED** |
+| [test_phase4_reliability.py](file:///home/jiniii/Desktop/LunaLine/tests/integration/test_phase4_reliability.py) | Mid-sync Mongo outage recovery & zero-duplicate replay (`_InMemUpsertDB`), `/health` `503` vs `200` with healthy/unhealthy ping double, `run_langsmith_traces` offline CLI check | Real PG + `_InMemUpsertDB` + offline CLI | **3 PASSED** |
+| [test_timezone_and_rag.py](file:///home/jiniii/Desktop/LunaLine/tests/unit/test_timezone_and_rag.py) | `TZ=Europe/Dublin` vs `TZ=Asia/Kolkata` parity, explicit UTC/DST stability, invalid `Feb 30`, known RAG `₹299` vs repair quote, prompt injection / untrusted KB, mid-call FAQ return | Offline unit (`Fake*`) | **5 PASSED** |
+| [test_phase2_agents.py](file:///home/jiniii/Desktop/LunaLine/tests/unit/test_phase2_agents.py) | Bilingual prompts, incremental EN/HI/Hinglish, urgent hazard, ambiguous DTMF retries, malformed JSON / timeout / unavailable LLM + unconfigured `openai_compatible` guard | Offline unit (`Fake*`) | **6 PASSED** |
+| [test_langsmith_tracing.py](file:///home/jiniii/Desktop/LunaLine/tests/unit/test_langsmith_tracing.py) | Phone/email/DB-URI/secret anonymization, disabled-without-key safety, real `Client` HTTP payload capture with mocked `requests.Session`, failure error span, `runs.share.create` wrapper | Offline unit (mocked HTTP transport) | **4 PASSED** |
+| [test_training_dataset.py](file:///home/jiniii/Desktop/LunaLine/tests/unit/test_training_dataset.py) | Exact 10 records in [training_examples.jsonl](file:///home/jiniii/Desktop/LunaLine/data/training_examples.jsonl), strict `DetailExtractionOutput` validation, UTC timestamp check | Offline unit | **1 PASSED** |
+| [test_contracts.py](file:///home/jiniii/Desktop/LunaLine/tests/unit/test_contracts.py), [test_telephony_mock.py](file:///home/jiniii/Desktop/LunaLine/tests/unit/test_telephony_mock.py), [test_mongo_repo_unit.py](file:///home/jiniii/Desktop/LunaLine/tests/unit/test_mongo_repo_unit.py) | Domain/state schemas, `MockTelephonyProvider` DI, Mongo schema authoritative-key rejection & idempotent upsert contract | Offline unit (`_FakeDatabase`) | **7 PASSED** |
+| [test_mongodb_integration.py](file:///home/jiniii/Desktop/LunaLine/tests/integration/test_mongodb_integration.py) | Live MongoDB transcripts, payloads, logs, and PostgreSQL call correlation | Live MongoDB (`localhost:27017`) | **2 SKIPPED** (`mongod`/`docker` absent) |
+
