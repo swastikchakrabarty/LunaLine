@@ -50,7 +50,7 @@ export function EscalationQueue({
           No open human handoffs right now. Escalated scenarios (burning smell, vague time, full slot, invalid retries, unknown repair price) appear here with full DB context.
         </div>
       ) : (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 10 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))", gap: 10 }}>
           {openItems.map((h) => {
             const slotKey = selectedSlotByHandoff[h.id] ?? "";
             const chosenSlot = openSlots.find(

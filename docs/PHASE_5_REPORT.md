@@ -42,11 +42,9 @@
   - `npm run build` (`tsc -b && vite build`) → **passed** (`dist/index.html 0.41 kB`, `dist/assets/index-DbrMaoNE.css 6.89 kB`, `dist/assets/index-BupAUOKe.js 193.46 kB`)
   - `npm test` (`vitest run`) → **`3 passed`** (Vitest + Testing Library with mocked `fetch`, covering initial API KPI hydration, Start Call/keypad/FAQ citations, Blender 3D toggle, handoff resolution, waitlist backfill, scoped demo reset, and `503` error display).
 
-### Browser E2E Verification Status
-- Both FastAPI (`127.0.0.1:8000`) and Vite (`127.0.0.1:5173`) started cleanly on localhost, but interactive automated browser verification via the `browser` subagent could **not** execute (**BLOCKED / NOT RUN**):
-  - Although `antigravity-plugins-official/plugin/chrome-devtools-plugin` (`v1.14.0`) is installed under `/home/jiniii/.gemini/config/plugins/chrome-devtools-plugin/`, only `plugin.json` and `skills/` are present (no MCP server definition) and `/home/jiniii/.gemini/config/mcp_config.json` does not configure `chrome-devtools`, so no `chrome_devtools` MCP tools were exposed to the `browser` subagent in this session.
-  - Default `/home/jiniii/.local/bin/node` is `v20.18.0`, which causes `npx chrome-devtools-mcp@latest` to exit immediately (`requires Node >= 20.19.0 LTS`); Node `v24.19.0` is installed under `/home/jiniii/.nvm/versions/node/v24.19.0/bin/node` and runs `npx -y chrome-devtools-mcp@latest --help` cleanly.
-  - Google Chrome `158.0.8127.88` (`/usr/bin/google-chrome`) is installed, with no active remote-debugging session (`DevToolsActivePort` absent).
+### Browser E2E Verification & Demo Video Status
+- **Live Chrome Playwright E2E Verification:** **PASSED (`0` unexpected console errors)** against real FastAPI (`127.0.0.1:8000`) + PostgreSQL `18.6` + Vite (`127.0.0.1:5173`): verified `10` active pending visits / `3` techs / `4` waitlist, Blender 3D toggle, Press 1 Confirm + details, Press 2 Cancel + FIFO/priority waitlist backfill (`pending`), Press 3 Hindi reschedule + atomic slot move, RAG `faq-inspection-01` citation (`₹299`), all 8 scenario presets, opted-out `409` error banner, human escalation resolution, and `390x844` mobile layout (`scrollWidth=390`). Evidence saved under `artifacts/final-verification/screenshots/` and `artifacts/final-verification/browser-e2e-report.json`. *(Chrome DevTools MCP plugin itself remained inactive in IDE: missing MCP entry in `mcp_config.json` and default Node `v20.18.0` < `20.19.0`.)*
+- **Demo Video (`artifacts/LunaLine_Demo.mp4`):** **VERIFIED** (`176.05s` / `02:56`, `1920x1080` H.264 `avc1` + AAC `mp4a` spoken `espeak-ng` narration, `6,011,301` bytes).
 
 ---
 
@@ -57,7 +55,7 @@
    sudo apt update && sudo apt install -y mongodb
    sudo systemctl enable --now mongodb || sudo systemctl enable --now mongod
    # OR via Docker Compose without auto-modifying user groups:
-   # sudo apt update && sudo apt install -y docker.io docker-compose-v2
+   # sudo apt update && sudo apt install -y docker.io docker-compose
    # sudo docker compose up -d mongo
    ```
    Verify `/health` returns `200 OK` and re-run `.venv/bin/pytest -v` (targeting `52 passed, 0 skipped`).
@@ -71,7 +69,7 @@
    # In .env: LLM_PROVIDER=openai_compatible, LLM_MODEL=gpt-4o-mini, LLM_API_KEY=...
    .venv/bin/python scripts/run_langsmith_traces.py --mode live
    ```
-4. **P4 — Interactive Live Browser Verification & 3-Minute Demo Recording:**
-   Ensure `chrome-devtools-mcp` runs with Node >= `20.19` (e.g., `/home/jiniii/.nvm/versions/node/v24.19.0/bin`), register/reload Chrome DevTools MCP (and enable `chrome://inspect/#remote-debugging` in Google Chrome `158.0.8127.88` if using `--autoConnect`), or open `http://127.0.0.1:5173` directly alongside FastAPI (`uvicorn lunaline.main:app --host 127.0.0.1 --port 8000`) to walk through [DEMO_SCRIPT_3MIN.md](file:///home/jiniii/Desktop/LunaLine/docs/DEMO_SCRIPT_3MIN.md) cleanly.
+4. **P4 — Re-record Video After MongoDB & LangSmith Gates Unblock (Optional):**
+   `artifacts/LunaLine_Demo.mp4` (`2:56`) is already recorded cleanly against live PostgreSQL + Chrome; re-capture Segment 5 (`2:16–2:40`) once live MongoDB & hosted LangSmith links are active.
 5. **P5 — Remote GitHub Publish (Approval Required):** Create/push remote repository only when explicitly authorized.
 

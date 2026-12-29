@@ -2,8 +2,8 @@
 
 Luna Line is an AI-assisted service-visit confirmation, detail-intake, deterministic scheduling, and grounded FAQ platform built with **FastAPI**, **PostgreSQL**, **MongoDB**, **SQLAlchemy/Alembic**, **LangGraph**, **LangChain**, **LangSmith**, and a **React + Vite + TypeScript** Operations Console designed with **Stitch MCP** and framed with an original low-poly **Blender** handset asset.
 
-- **Current Scope:** Phases 1–5 implemented (**Calling → Detail → RAG → Decision LangGraph**, atomic PostgreSQL scheduling/waitlist/handoffs, grounded synthetic FAQ RAG, idempotent MongoDB upserts, PII-redacted LangSmith instrumentation, 10 validated JSONL examples, 1-page integration design, agent diagram, and live React simulator UI).
-- **Truthful External Gates:** Core backend & UI workflows run live against PostgreSQL 18.6; **live MongoDB (`mongod`/`docker` absent on host)**, **live `ChatOpenAI` model calls (`LLM_API_KEY` unset)**, and **live LangSmith cloud uploads (`LANGSMITH_API_KEY` unset)** remain **BLOCKED** pending host package install and credentials.
+- **Current Scope:** Phases 1–5 implemented (**Calling → Detail → RAG → Decision LangGraph**, atomic PostgreSQL scheduling/waitlist/handoffs, grounded synthetic FAQ RAG, idempotent MongoDB upserts, PII-redacted LangSmith instrumentation, 10 validated JSONL examples, 1-page integration design, agent diagram, live React simulator UI, and `artifacts/LunaLine_Demo.mp4` recorded walkthrough).
+- **Truthful External Gates:** Core backend, PostgreSQL `18.6`, Vitest UI, and live Chrome Playwright E2E checks (`0` console errors, `390x844` mobile parity) pass; **live MongoDB (`mongod`/`docker` absent on host)**, **live `ChatOpenAI` model calls (`LLM_API_KEY` unset)**, and **live LangSmith hosted trace links (`LANGSMITH_API_KEY` unset)** remain **BLOCKED** pending host package install and credentials.
 
 ---
 
@@ -55,7 +55,19 @@ cp .env.example .env
 # Start PostgreSQL & MongoDB cleanly via Docker Compose (when Docker is installed):
 docker compose up -d postgres mongo
 ```
-*(In `offline` / evaluation defaults: `TELEPHONY_PROVIDER=mock`, `LLM_PROVIDER=fake`, `LANGSMITH_TRACING=false`. To enable live services later, set `LLM_PROVIDER=openai_compatible` + `LLM_API_KEY=...` and `LANGSMITH_TRACING=true` + `LANGSMITH_API_KEY=...` in `.env` cleanly without committing keys.)*
+*(Or on Kali Linux with local PostgreSQL 18 running on `127.0.0.1:5432`, install MongoDB via `sudo apt update && sudo apt install -y mongodb && sudo systemctl enable --now mongodb`.)*
+
+Key configuration variables in [.env.example](file:///home/jiniii/Desktop/LunaLine/.env.example) (never commit `.env` or secret values):
+
+| Variable | Offline / Default | Purpose |
+| :--- | :--- | :--- |
+| `APP_ENV`, `TELEPHONY_PROVIDER` | `development`, `mock` | Enables dev CORS/demo reset (`403` in `production`), selects injected `MockTelephonyProvider` |
+| `BUSINESS_TIMEZONE`, `RAG_MIN_CONFIDENCE` | `Asia/Kolkata`, `0.22` | Pinned IST parsing/display and FAQ confidence threshold |
+| `DATABASE_URL`, `TEST_DATABASE_URL` | `postgresql+psycopg://.../lunaline`, `.../lunaline_test` | Authoritative PostgreSQL runtime & isolated pytest targets |
+| `MONGO_URI`, `MONGO_DB_NAME`, `TEST_MONGO_DB_NAME` | `mongodb://localhost:27017`, `lunaline`, `lunaline_test` | Non-authoritative transcript/extraction/log database |
+| `LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY`, `LLM_BASE_URL` | `fake`, `gpt-4o-mini`, *unset* | Offline deterministic model by default; swap via env for `openai_compatible` |
+| `LANGSMITH_TRACING`, `LANGSMITH_API_KEY`, `LANGSMITH_PROJECT` | `false`, *unset*, `lunaline-evaluation` | PII-redacted trace export & reviewer share links when keyed |
+| `CORS_ALLOWED_ORIGINS` | `["http://127.0.0.1:5173", ...]` | Scoped local Vite origins (`5173` / `4173`) |
 
 ### 2. Backend Setup, Migrations, Seed & Start
 ```bash
@@ -79,11 +91,22 @@ npm test
 npm run dev   # serves console at http://127.0.0.1:5173 proxying /api & /health to FastAPI
 ```
 
-### 4. Backend Tests & Trace Script
+### 4. Backend Tests, Trace Script & 8 Mandatory Assignment Cases
 ```bash
 .venv/bin/pytest -v
 .venv/bin/python scripts/run_langsmith_traces.py --mode fake
 ```
+
+| # | Scenario | Expected & Verified Outcome |
+| :--- | :--- | :--- |
+| **1** | **Input `7` (Invalid DTMF)** | Persists `dtmf_key='7'`, retries up to `max_dtmf_retries=2`, then hands off (`invalid_input_retries_exhausted`) without confirming. |
+| **2** | **No Answer** | Records `no_answer`, keeps `bookings.status='pending'`, and queues `no_answer_follow_up` handoff (no fictitious confirmation). |
+| **3** | **Confirm then Unavailable (`Changed Mind`)** | Clears tentative `confirmed` state back to `pending` (`RULE_CHANGED_MIND_CLEAR`) in EN & HI so stale confirmation never survives. |
+| **4** | **Vague Time (`"after lunch, maybe"`)** | Sets `is_time_uncertain=true`, `preferred_window_start=null`, clarifies bounded turns, and escalates (`ambiguous_preferred_time`) without inventing a slot. |
+| **5** | **Already-Full Slot Reschedule** | PostgreSQL GiST `excl_bookings_active_technician_time` rejects overlap inside SAVEPOINT; preserves original slot and returns genuinely open IST alternatives. |
+| **6** | **Burning Smell Hazard** | Immediately routes `urgent_appliance_hazard` escalation (`urgency='urgent'`) with zero DIY/troubleshooting instructions. |
+| **7** | **Unknown Repair Price** | RAG explicitly abstains (`faq_unknown_repair_cost`), avoids leaking the synthetic `₹299` inspection fee, and routes to human specialist. |
+| **8** | **Do Not Call Again (`Opt-Out`)** | Sets `customers.do_not_call=true` in EN & HI and rejects subsequent `/api/v1/calls/start` attempts with `409 Conflict` before contacting provider. |
 
 ---
 
@@ -201,7 +224,7 @@ db.agent_logs.find(
 
 ## Limitations & Non-Goals
 - **No Real Telephony Calls or Model Training:** `MockTelephonyProvider` simulates DTMF/text turns; [training_examples.jsonl](file:///home/jiniii/Desktop/LunaLine/data/training_examples.jsonl) is a validated 10-example synthetic schema dataset only (zero fine-tuning runs performed).
-- **Truthful Local Environment Gaps:** Host lacks installed `mongod`/`docker` binaries (2 live Mongo integration tests skipped) and live `LANGSMITH_API_KEY`/`LLM_API_KEY` credentials. Core verification ran against real PostgreSQL `18.6` (`Asia/Kolkata`), React/Vitest, and live Chrome DevTools E2E against the FastAPI backend.
+- **Truthful Local Environment & Verification Status:** Core verification ran against real PostgreSQL `18.6` (`Asia/Kolkata`), React/Vitest, live Chrome Playwright E2E against FastAPI + PostgreSQL (`0` unexpected console errors, `390x844` mobile layout verified), and local demo recording (`artifacts/LunaLine_Demo.mp4`, `2:56`, `1920x1080` H.264/AAC). Host lacks installed `mongod`/`docker` binaries (2 live Mongo integration tests skipped) and live `LANGSMITH_API_KEY`/`LLM_API_KEY` credentials (hosted LangSmith trace URLs and live LLM invocation remain **BLOCKED** until configured).
 
 ---
 

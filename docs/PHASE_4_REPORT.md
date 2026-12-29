@@ -107,7 +107,7 @@ db.agent_logs.find(
      ```
      *(Alternative with Docker Compose `mongo:8.0`, without auto-modifying user groups:)*
      ```bash
-     sudo apt update && sudo apt install -y docker.io docker-compose-v2
+     sudo apt update && sudo apt install -y docker.io docker-compose
      sudo docker compose up -d mongo
      ```
    - Verify health returns `200` and execute the 2 skipped Mongo integration tests:

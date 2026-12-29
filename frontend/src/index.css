@@ -117,7 +117,8 @@ select:focus-visible {
   border: 1px solid var(--border-subtle);
   background: rgba(148, 163, 184, 0.08);
   color: var(--text-primary);
-  white-space: nowrap;
+  max-width: 100%;
+  flex-wrap: wrap;
 }
 
 .pill-ok {
@@ -249,10 +250,13 @@ select:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .panel-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -393,7 +397,10 @@ select:focus-visible {
   font-size: 0.73rem;
   color: #cbd5e1;
   overflow-x: auto;
+  overflow-y: auto;
+  max-height: 240px;
   white-space: pre-wrap;
+  word-break: break-word;
 }
 
 .tech-card,
@@ -410,6 +417,7 @@ select:focus-visible {
 
 .slot-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -418,6 +426,7 @@ select:focus-visible {
   background: rgba(24, 31, 46, 0.55);
   border: 1px solid var(--border-subtle);
   font-size: 0.78rem;
+  min-width: 0;
 }
 
 .mono {
@@ -447,9 +456,18 @@ select:focus-visible {
 }
 
 @media (max-width: 780px) {
+  .app-shell {
+    padding: 12px 12px 24px;
+  }
   .main-grid,
   .kpi-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .scenario-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .btn {
+    white-space: normal;
   }
 }
 

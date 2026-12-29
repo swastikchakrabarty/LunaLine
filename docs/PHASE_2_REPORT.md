@@ -87,7 +87,7 @@ Observed output:
        ```
      - **Option B — Docker + Compose (`docker.io 28.5.2+dfsg4-5` available in `kali-rolling/main`):**
        ```bash
-       sudo apt update && sudo apt install -y docker.io docker-compose-v2
+       sudo apt update && sudo apt install -y docker.io docker-compose
        sudo usermod -aG docker "$USER"
        # Log out and back in (or run: newgrp docker), then start MongoDB:
        docker compose up -d mongo
