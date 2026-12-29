@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
-import { AlertCircle, RefreshCw } from "lucide-react";
 import { ApiError, lunaApi } from "./api/client";
+import { AppointmentsList } from "./components/AppointmentsList";
+import { DeveloperDetailsDrawer } from "./components/DeveloperDetailsDrawer";
 import { EscalationQueue } from "./components/EscalationQueue";
 import { KpiSummaryBar } from "./components/KpiSummaryBar";
 import { PhoneSimulator } from "./components/PhoneSimulator";
-import { ScheduleAndWaitlist } from "./components/ScheduleAndWaitlist";
-import { StatusHeader } from "./components/StatusHeader";
+import { ScheduleTable } from "./components/ScheduleTable";
+import { StatusHeader, type NavSection } from "./components/StatusHeader";
 import { TranscriptInspector } from "./components/TranscriptInspector";
+import { WaitingListSection } from "./components/WaitingListSection";
 import type { ScenarioPreset } from "./scenarios/presets";
 import type {
   AlternativeSlotOut,
@@ -22,12 +24,37 @@ import type {
   WaitlistAssignResponse,
   WaitingListOut,
 } from "./types/api";
+import { hasIssueServiceMismatch } from "./utils/presentation";
 
 function makeAttemptKey(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
+function toFriendlyError(err: unknown): string {
+  if (err instanceof ApiError) {
+    if (err.status >= 500) {
+      return "Unable to reach the scheduling service cleanly. Refresh the page or inspect Developer details.";
+    }
+    if (err.status === 409 && /opted out/i.test(err.message)) {
+      const nameMatch = err.message.match(/\(([^,]+),\s*booking\s*(BK-[^)]+)\)/i);
+      if (nameMatch) {
+        return `${nameMatch[1]} (${nameMatch[2]}) opted out of automated calls.`;
+      }
+      return "This customer opted out of automated calls.";
+    }
+    if (err.status === 409 && /cancelled/i.test(err.message)) {
+      return "Cancelled appointments cannot be called again.";
+    }
+    return err.message;
+  }
+  return err instanceof Error ? err.message : "An unexpected error occurred. Please refresh.";
+}
+
 export function App() {
+  const [activeSection, setActiveSection] = useState<NavSection>("overview");
+  const [showCallWorkspaceOnOverview, setShowCallWorkspaceOnOverview] = useState<boolean>(false);
+  const [showDevDetails, setShowDevDetails] = useState<boolean>(false);
+
   const [systemStatus, setSystemStatus] = useState<SystemStatusResponse | null>(null);
   const [customers, setCustomers] = useState<CustomerOut[]>([]);
   const [schedule, setSchedule] = useState<DayScheduleResponse | null>(null);
@@ -43,6 +70,8 @@ export function App() {
   const [rescheduleResult, setRescheduleResult] = useState<RescheduleResultResponse | null>(null);
   const [lastWaitlistAssign, setLastWaitlistAssign] = useState<WaitlistAssignResponse | null>(null);
 
+  const [loading, setLoading] = useState<boolean>(true);
+  const [loadFailed, setLoadFailed] = useState<boolean>(false);
   const [busy, setBusy] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -52,33 +81,41 @@ export function App() {
     schedule?.technicians.flatMap((t) => [...t.active_visits, ...t.cancelled_visits]) ?? [];
 
   const refreshDashboard = useCallback(async () => {
-    const sys = await lunaApi.getSystemStatus();
-    const [custs, sched, wl, hnds, decs] = await Promise.all([
-      lunaApi.getCustomers(),
-      lunaApi.getTomorrowSchedule(sys.default_target_date),
-      lunaApi.getWaitingList(),
-      lunaApi.getHandoffs(),
-      lunaApi.getDecisions(),
-    ]);
-    setSystemStatus(sys);
-    setCustomers(custs);
-    setSchedule(sched);
-    setWaitingList(wl);
-    setHandoffs(hnds);
-    setDecisions(decs);
+    try {
+      const sys = await lunaApi.getSystemStatus();
+      const [custs, sched, wl, hnds, decs] = await Promise.all([
+        lunaApi.getCustomers(),
+        lunaApi.getTomorrowSchedule(sys.default_target_date),
+        lunaApi.getWaitingList(),
+        lunaApi.getHandoffs(),
+        lunaApi.getDecisions(),
+      ]);
+      setSystemStatus(sys);
+      setCustomers(custs);
+      setSchedule(sched);
+      setWaitingList(wl);
+      setHandoffs(hnds);
+      setDecisions(decs);
+      setLoadFailed(false);
 
-    const activeFlat = sched.technicians.flatMap((t) => t.active_visits);
-    const custById = new Map(custs.map((c) => [c.id, c]));
-    setSelectedBookingId((cur) => {
-      if (activeFlat.length === 0) {
-        return null;
-      }
-      if (cur !== null && activeFlat.some((b) => b.id === cur)) {
-        return cur;
-      }
-      const preferred = activeFlat.find((b) => !custById.get(b.customer_id)?.do_not_call);
-      return (preferred ?? activeFlat[0]).id;
-    });
+      const activeFlat = sched.technicians.flatMap((t) => t.active_visits);
+      const custById = new Map(custs.map((c) => [c.id, c]));
+      setSelectedBookingId((cur) => {
+        if (activeFlat.length === 0) {
+          return null;
+        }
+        if (cur !== null && activeFlat.some((b) => b.id === cur)) {
+          return cur;
+        }
+        const preferred = activeFlat.find((b) => !custById.get(b.customer_id)?.do_not_call);
+        return (preferred ?? activeFlat[0]).id;
+      });
+    } catch (err) {
+      setLoadFailed(true);
+      throw err;
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -88,7 +125,7 @@ export function App() {
         await refreshDashboard();
       } catch (err) {
         if (active) {
-          setErrorMsg(err instanceof Error ? err.message : "Failed to load dashboard");
+          setErrorMsg(toFriendlyError(err));
         }
       }
     })();
@@ -103,11 +140,7 @@ export function App() {
     try {
       await fn();
     } catch (err) {
-      if (err instanceof ApiError) {
-        setErrorMsg(`API Error (${err.status}): ${err.message}`);
-      } else {
-        setErrorMsg(err instanceof Error ? err.message : "Unexpected error");
-      }
+      setErrorMsg(toFriendlyError(err));
     } finally {
       setBusy(false);
     }
@@ -117,17 +150,20 @@ export function App() {
     runAction(async () => {
       if (selectedBookingId === null) {
         throw new Error(
-          "No eligible active booking selected. Use Reset Demo Data or schedule an active visit.",
+          "No active appointments are available to call. Reset demo data or check the schedule.",
         );
       }
       const chosen = eligibleBookings.find((b) => b.id === selectedBookingId);
       if (!chosen) {
         throw new Error(
-          "Selected booking is no longer active (cancelled/unavailable). Select another active visit.",
+          "Selected appointment is cancelled or no longer active. Please pick another appointment.",
         );
       }
       setFaqResult(null);
       setRescheduleResult(null);
+      if (activeSection === "overview") {
+        setShowCallWorkspaceOnOverview(true);
+      }
       const attempt = makeAttemptKey(noAnswer ? "noans" : "ui");
       const started = await lunaApi.startCall({
         booking_id: chosen.id,
@@ -181,11 +217,14 @@ export function App() {
     runAction(async () => {
       setFaqResult(null);
       setRescheduleResult(null);
+      if (activeSection === "overview") {
+        setShowCallWorkspaceOnOverview(true);
+      }
       const custById = new Map(customers.map((c) => [c.id, c]));
 
       if (eligibleBookings.length === 0) {
         throw new Error(
-          "No eligible active bookings remaining for simulation. Click Reset Demo Data to restore synthetic fixtures.",
+          "No active appointments remain for simulation. Use Reset demo data to restore fixtures.",
         );
       }
 
@@ -202,7 +241,7 @@ export function App() {
 
         if (!occupied || !sourceBooking || occupied.id === sourceBooking.id) {
           throw new Error(
-            "Need at least two active visits in the schedule to demonstrate a full-slot conflict. Click Reset Demo Data.",
+            "Need at least two active visits in the schedule to demonstrate a busy-slot conflict.",
           );
         }
         setSelectedBookingId(sourceBooking.id);
@@ -220,7 +259,7 @@ export function App() {
 
       if (executedPresets[preset.id]) {
         throw new Error(
-          `Preset '${preset.label}' already ran on ${executedPresets[preset.id]}. Use Reset Demo Data to restore fixtures cleanly.`,
+          `Scenario '${preset.label}' already ran on ${executedPresets[preset.id]}. Reset demo data to replay.`,
         );
       }
 
@@ -228,12 +267,12 @@ export function App() {
       if (matchingAll) {
         if (matchingAll.status === "cancelled") {
           throw new Error(
-            `Preset '${preset.label}' target ${matchingAll.booking_ref} was cancelled and is ineligible. Select another active visit or Reset Demo Data.`,
+            `Appointment ${matchingAll.booking_ref} for '${preset.label}' was cancelled and is ineligible.`,
           );
         }
         if (custById.get(matchingAll.customer_id)?.do_not_call) {
           throw new Error(
-            `Preset '${preset.label}' target ${matchingAll.booking_ref} customer opted out (do_not_call=true). Use Reset Demo Data to replay.`,
+            `Customer on ${matchingAll.booking_ref} opted out of automated calls.`,
           );
         }
       }
@@ -247,7 +286,7 @@ export function App() {
 
       if (!targetBooking) {
         throw new Error(
-          "No callable active bookings remain (all remaining active visits are opted out). Click Reset Demo Data.",
+          "No callable active appointments remain. Reset demo data to continue testing scenarios.",
         );
       }
 
@@ -268,7 +307,7 @@ export function App() {
 
   const handleCancelBooking = (bookingId: number) =>
     runAction(async () => {
-      await lunaApi.cancelBooking(bookingId, "Cancelled from Luna Line UI");
+      await lunaApi.cancelBooking(bookingId, "Cancelled from Luna Line Operations");
       await refreshDashboard();
     });
 
@@ -324,6 +363,17 @@ export function App() {
       await refreshDashboard();
     });
 
+  const openCallWorkspaceForBooking = (bookingId?: number) => {
+    if (bookingId !== undefined) {
+      setSelectedBookingId(bookingId);
+    }
+    if (activeSection === "overview") {
+      setShowCallWorkspaceOnOverview(true);
+    } else {
+      setActiveSection("call-simulation");
+    }
+  };
+
   const callEnded = Boolean(
     callSnapshot &&
       ["ended", "completed", "escalated"].includes(callSnapshot.call_response.current_stage),
@@ -334,83 +384,193 @@ export function App() {
       .reverse()
       .find((t) => t.response_text)?.response_text ?? null;
 
-  return (
-    <div className="app-shell">
-      <StatusHeader status={systemStatus} busy={busy} onResetDemo={handleResetDemo} />
+  const reportedIssuesByBookingId: Record<number, { issue: string; mismatch: boolean }> = {};
+  const activeIssue = callSnapshot?.call_response.appliance_issue;
+  if (callSnapshot && activeIssue) {
+    const cr = callSnapshot.call_response;
+    const linked = allBookings.find((b) => b.id === cr.booking_id);
+    reportedIssuesByBookingId[cr.booking_id] = {
+      issue: activeIssue,
+      mismatch: hasIssueServiceMismatch(cr, linked),
+    };
+  }
+  for (const h of handoffs) {
+    if (h.booking_id && typeof h.context_json.appliance_issue === "string" && !reportedIssuesByBookingId[h.booking_id]) {
+      reportedIssuesByBookingId[h.booking_id] = {
+        issue: h.context_json.appliance_issue,
+        mismatch: h.reason_code === "service_classification_mismatch",
+      };
+    }
+  }
 
-      {errorMsg && (
-        <div className="error-banner" role="alert" aria-label="Action error notification">
-          <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <AlertCircle size={16} aria-hidden="true" />
-            <span>{errorMsg}</span>
-          </span>
-          <button
-            type="button"
-            className="btn btn-sm"
-            onClick={() => runAction(refreshDashboard)}
-          >
-            <RefreshCw size={12} aria-hidden="true" />
-            <span>Refresh State</span>
-          </button>
-        </div>
-      )}
+  const openReviewCount = handoffs.filter((h) => h.status === "open").length;
+  const waitingCount = waitingList.filter((w) => w.status === "waiting").length;
 
-      <KpiSummaryBar
-        schedule={schedule}
-        bookings={allBookings}
-        waitingList={waitingList}
-        handoffs={handoffs}
-      />
+  const dataReady = Boolean(schedule && !loadFailed);
+  const postgresOutage = Boolean(systemStatus && !systemStatus.postgres.ok);
+  const mongoOutage = Boolean(systemStatus && systemStatus.postgres.ok && !systemStatus.mongo.ok);
 
-      <main className="main-grid">
-        <PhoneSimulator
-          bookings={eligibleBookings}
-          customers={customers}
-          selectedBookingId={selectedBookingId}
-          onSelectBooking={setSelectedBookingId}
-          activeCallId={activeCallId}
-          callEnded={callEnded}
-          busy={busy}
-          onStartCall={() => handleStartCall(false)}
-          onSimulateNoAnswer={() => handleStartCall(true)}
-          onEndCall={handleEndCall}
-          onSendDtmf={(digit) => handleSendTurn({ input_type: "dtmf", dtmf_key: digit })}
-          onSendText={(text) => handleSendTurn({ input_type: "text", text })}
-          onQueryFaq={handleQueryFaq}
-          onRunPreset={handleRunPreset}
-          lastAssistantMessage={lastAssistantMsg}
-        />
-
-        <TranscriptInspector
-          snapshot={callSnapshot}
-          bookings={allBookings}
-          faqResult={faqResult}
-          rescheduleResult={rescheduleResult}
-          decisions={decisions}
-          busy={busy}
-          onRetryMongoSync={handleRetryMongoSync}
-        />
-
-        <ScheduleAndWaitlist
-          schedule={schedule}
-          waitingList={waitingList}
-          lastWaitlistAssign={lastWaitlistAssign}
-          busy={busy}
-          onCancelBooking={handleCancelBooking}
-          onRescheduleBooking={handleRescheduleBooking}
-          onAssignWaitlist={handleAssignWaitlist}
-        />
-      </main>
-
-      <EscalationQueue
-        handoffs={handoffs}
-        schedule={schedule}
+  const renderCallWorkspace = (closableOnOverview: boolean) => (
+    <div className="call-workspace">
+      <PhoneSimulator
+        bookings={eligibleBookings}
+        customers={customers}
+        selectedBookingId={selectedBookingId}
+        onSelectBooking={setSelectedBookingId}
+        activeCallId={activeCallId}
+        callEnded={callEnded}
         busy={busy}
-        onResolveHandoff={handleResolveHandoff}
+        onStartCall={() => handleStartCall(false)}
+        onSimulateNoAnswer={() => handleStartCall(true)}
+        onEndCall={handleEndCall}
+        onSendDtmf={(digit) => handleSendTurn({ input_type: "dtmf", dtmf_key: digit })}
+        onSendText={(text) => handleSendTurn({ input_type: "text", text })}
+        onQueryFaq={handleQueryFaq}
+        onRunPreset={handleRunPreset}
+        onResetDemo={handleResetDemo}
+        demoResetEnabled={systemStatus?.demo_reset_enabled !== false}
+        lastAssistantMessage={lastAssistantMsg}
       />
+
+      <TranscriptInspector
+        snapshot={callSnapshot}
+        bookings={allBookings}
+        faqResult={faqResult}
+        rescheduleResult={rescheduleResult}
+        onCloseWorkspace={closableOnOverview ? () => setShowCallWorkspaceOnOverview(false) : undefined}
+      />
+    </div>
+  );
+
+  return (
+    <div>
+      <StatusHeader
+        activeSection={activeSection}
+        onSelectSection={setActiveSection}
+        onStartCallAction={() => openCallWorkspaceForBooking()}
+        onViewScheduleAction={() => setActiveSection("schedule")}
+        openReviewCount={openReviewCount}
+        waitingCount={waitingCount}
+        showDevDetails={showDevDetails}
+        onToggleDevDetails={() => setShowDevDetails((v) => !v)}
+      />
+
+      <main className="page-container">
+        {errorMsg && (
+          <div className="notice-banner" role="alert" aria-label="Action error notification">
+            <span>{errorMsg}</span>
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => runAction(refreshDashboard)}
+            >
+              Refresh data
+            </button>
+          </div>
+        )}
+
+        {postgresOutage && (
+          <div className="notice-banner" role="alert">
+            <span>
+              Scheduling storage is currently unavailable. Please verify the database connection and refresh.
+            </span>
+            <button type="button" className="btn btn-sm" onClick={() => setShowDevDetails(true)}>
+              Open developer details
+            </button>
+          </div>
+        )}
+
+        {mongoOutage && (
+          <div className="notice-banner notice-banner-soft" role="status">
+            <span>
+              Call conversation archive storage is temporarily offline. Appointments remain saved cleanly, and pending transcripts can be synced later.
+            </span>
+            <button type="button" className="btn btn-sm" onClick={() => setShowDevDetails(true)}>
+              View sync options
+            </button>
+          </div>
+        )}
+
+        <KpiSummaryBar
+          bookings={allBookings}
+          handoffs={handoffs}
+          dataReady={dataReady}
+          onNavigate={setActiveSection}
+        />
+
+        {activeSection === "overview" && (
+          <>
+            {(showCallWorkspaceOnOverview || activeCallId !== null) && renderCallWorkspace(true)}
+            <AppointmentsList
+              schedule={schedule}
+              customers={customers}
+              loading={loading}
+              loadFailed={loadFailed}
+              busy={busy}
+              reportedIssuesByBookingId={reportedIssuesByBookingId}
+              onOpenCallForBooking={(id) => openCallWorkspaceForBooking(id)}
+              onCancelBooking={handleCancelBooking}
+              onRescheduleBooking={handleRescheduleBooking}
+              onRefresh={() => runAction(refreshDashboard)}
+            />
+          </>
+        )}
+
+        {activeSection === "schedule" && (
+          <ScheduleTable
+            schedule={schedule}
+            customers={customers}
+            loading={loading}
+            loadFailed={loadFailed}
+            busy={busy}
+            lastWaitlistAssign={lastWaitlistAssign}
+            reportedIssuesByBookingId={reportedIssuesByBookingId}
+            onCancelBooking={handleCancelBooking}
+            onRescheduleBooking={handleRescheduleBooking}
+            onOpenCallForBooking={(id) => {
+              setSelectedBookingId(id);
+              setActiveSection("call-simulation");
+            }}
+            onAssignWaitlist={handleAssignWaitlist}
+            onRefresh={() => runAction(refreshDashboard)}
+          />
+        )}
+
+        {activeSection === "call-simulation" && renderCallWorkspace(false)}
+
+        {activeSection === "waiting-list" && (
+          <WaitingListSection
+            waitingList={waitingList}
+            schedule={schedule}
+            lastWaitlistAssign={lastWaitlistAssign}
+            busy={busy}
+            onAssignWaitlist={handleAssignWaitlist}
+          />
+        )}
+
+        {activeSection === "human-review" && (
+          <EscalationQueue
+            handoffs={handoffs}
+            bookings={allBookings}
+            schedule={schedule}
+            busy={busy}
+            onResolveHandoff={handleResolveHandoff}
+          />
+        )}
+
+        {showDevDetails && (
+          <DeveloperDetailsDrawer
+            systemStatus={systemStatus}
+            snapshot={callSnapshot}
+            decisions={decisions}
+            busy={busy}
+            onRetryMongoSync={handleRetryMongoSync}
+            onResetDemo={handleResetDemo}
+          />
+        )}
+      </main>
     </div>
   );
 }
 
 export default App;
-

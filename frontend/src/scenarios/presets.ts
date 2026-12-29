@@ -11,8 +11,8 @@ export interface ScenarioPreset {
 export const SCENARIO_PRESETS: ScenarioPreset[] = [
   {
     id: "confirm-success",
-    label: "0. Confirm + 3 Details (IST)",
-    description: "Press 1 + appliance issue, landmark, and 10–11 AM IST",
+    label: "Confirm visit with details",
+    description: "Caller presses 1 and supplies issue, landmark, and 10–11 AM IST window",
     kind: "confirm_success",
     preferredBookingRef: "BK-1001",
     turns: [
@@ -25,8 +25,8 @@ export const SCENARIO_PRESETS: ScenarioPreset[] = [
   },
   {
     id: "case-1-invalid-7",
-    label: "1. Input 7 (Retry)",
-    description: "Presses 7 repeatedly -> bounded retries then handoff",
+    label: "Invalid keypad (Press 7)",
+    description: "Presses 7 repeatedly, retries within limit, then forwards to human review",
     kind: "call_scenario",
     preferredBookingRef: "BK-1001",
     turns: [
@@ -37,8 +37,8 @@ export const SCENARIO_PRESETS: ScenarioPreset[] = [
   },
   {
     id: "case-2-no-answer",
-    label: "2. No Answer",
-    description: "Simulates unanswered call -> keeps visit pending + handoff",
+    label: "Unanswered call",
+    description: "Simulates unanswered call, keeps appointment pending, and requests follow-up",
     kind: "call_scenario",
     preferredBookingRef: "BK-1002",
     simulateNoAnswer: true,
@@ -46,8 +46,8 @@ export const SCENARIO_PRESETS: ScenarioPreset[] = [
   },
   {
     id: "case-3-changed-mind",
-    label: "3. Changed Mind",
-    description: "Press 1 then 'Actually, I will not be home' -> clears confirmation",
+    label: "Confirm then change mind",
+    description: "Presses 1 then states they will not be home, clearing confirmation safely",
     kind: "call_scenario",
     preferredBookingRef: "BK-1003",
     turns: [
@@ -57,8 +57,8 @@ export const SCENARIO_PRESETS: ScenarioPreset[] = [
   },
   {
     id: "case-4-vague-time",
-    label: "4. After Lunch Maybe",
-    description: "Vague time 'Come sometime after lunch, maybe' -> clarify/handoff",
+    label: "Vague afternoon window",
+    description: "Caller replies 'after lunch, maybe' and escalates without guessing a time",
     kind: "call_scenario",
     preferredBookingRef: "BK-1004",
     turns: [
@@ -73,16 +73,16 @@ export const SCENARIO_PRESETS: ScenarioPreset[] = [
   },
   {
     id: "case-5-full-slot",
-    label: "5. Full Slot Conflict",
-    description: "Attempts atomic reschedule into an occupied Tech 2 slot -> preserves original",
+    label: "Occupied slot conflict",
+    description: "Attempts move into a busy slot, keeping the original visit and showing open alternatives",
     kind: "full_slot_conflict",
     preferredBookingRef: "BK-1005",
     turns: [],
   },
   {
     id: "case-6-burning-smell",
-    label: "6. Burning Smell",
-    description: "Urgent appliance hazard -> immediate human escalation without DIY advice",
+    label: "Burning smell safety alert",
+    description: "Escalates an urgent safety issue to human review with zero DIY troubleshooting",
     kind: "call_scenario",
     preferredBookingRef: "BK-1006",
     turns: [
@@ -92,8 +92,8 @@ export const SCENARIO_PRESETS: ScenarioPreset[] = [
   },
   {
     id: "case-7-unknown-price",
-    label: "7. Unknown Repair Price",
-    description: "Repair quote question -> RAG abstains & escalates without guessing",
+    label: "Unknown repair quote",
+    description: "Declines inventing repair pricing and escalates for human quote",
     kind: "call_scenario",
     preferredBookingRef: "BK-1007",
     turns: [
@@ -103,8 +103,8 @@ export const SCENARIO_PRESETS: ScenarioPreset[] = [
   },
   {
     id: "case-8-opt-out",
-    label: "8. Do Not Call Again",
-    description: "Sets persistent do_not_call=true and blocks further automated calls",
+    label: "Do not call request",
+    description: "Records opt-out preference and blocks future automated call attempts",
     kind: "call_scenario",
     preferredBookingRef: "BK-1008",
     turns: [{ input_type: "text", text: "Do not call me again" }],

@@ -1,79 +1,100 @@
-import { AlertTriangle, CheckCircle2, Clock, Cpu, Database, Moon, RotateCcw, Waypoints } from "lucide-react";
-import type { SystemStatusResponse } from "../types/api";
+export type NavSection =
+  | "overview"
+  | "schedule"
+  | "call-simulation"
+  | "waiting-list"
+  | "human-review";
 
 interface StatusHeaderProps {
-  status: SystemStatusResponse | null;
-  busy: boolean;
-  onResetDemo: () => void;
+  activeSection: NavSection;
+  onSelectSection: (section: NavSection) => void;
+  onStartCallAction: () => void;
+  onViewScheduleAction: () => void;
+  openReviewCount: number;
+  waitingCount: number;
+  showDevDetails: boolean;
+  onToggleDevDetails: () => void;
 }
 
-export function StatusHeader({ status, busy, onResetDemo }: StatusHeaderProps) {
-  const pgOk = status?.postgres.ok ?? false;
-  const mongoOk = status?.mongo.ok ?? false;
-  const isFake = (status?.llm_provider_mode ?? "fake_offline") === "fake_offline";
-  const traceLive = status?.langsmith_live_enabled ?? false;
+const NAV_ITEMS: Array<{ id: NavSection; label: string }> = [
+  { id: "overview", label: "Overview" },
+  { id: "schedule", label: "Schedule" },
+  { id: "call-simulation", label: "Call Simulation" },
+  { id: "waiting-list", label: "Waiting List" },
+  { id: "human-review", label: "Human Review" },
+];
 
+export function StatusHeader({
+  activeSection,
+  onSelectSection,
+  onStartCallAction,
+  onViewScheduleAction,
+  openReviewCount,
+  waitingCount,
+  showDevDetails,
+  onToggleDevDetails,
+}: StatusHeaderProps) {
   return (
-    <header className="top-bar" aria-label="Operations console header">
-      <div className="brand-group">
-        <div className="brand-mark" aria-hidden="true">
-          <Moon size={18} />
-        </div>
-        <div>
-          <h1 className="brand-title">Luna Line Operations Console</h1>
-          <div className="brand-subtitle">
-            Automated Visit Confirmation, Deterministic Scheduling &amp; Grounded FAQ
+    <header className="site-header" aria-label="Luna Line navigation header">
+      <div className="header-inner">
+        <div className="header-top">
+          <div className="brand-lockup">
+            <h1 className="brand-name">Luna Line</h1>
+            <span className="brand-descriptor">Field Service Appointment Operations</span>
+          </div>
+
+          <div className="header-actions">
+            <button
+              type="button"
+              className="btn btn-header-link btn-sm"
+              aria-expanded={showDevDetails}
+              onClick={onToggleDevDetails}
+            >
+              {showDevDetails ? "Hide developer details" : "Developer details"}
+            </button>
+            <button
+              type="button"
+              className="btn btn-header-outline btn-sm"
+              onClick={onViewScheduleAction}
+            >
+              View schedule
+            </button>
+            <button
+              type="button"
+              className="btn btn-gold btn-sm"
+              onClick={onStartCallAction}
+            >
+              Start call
+            </button>
           </div>
         </div>
-      </div>
 
-      <div className="status-pills">
-        <span className={`pill ${pgOk ? "pill-ok" : "pill-danger"}`}>
-          {pgOk ? <CheckCircle2 size={13} aria-hidden="true" /> : <AlertTriangle size={13} aria-hidden="true" />}
-          <span>PostgreSQL: {pgOk ? "Ready" : "Unavailable"}</span>
-        </span>
-
-        <span
-          className={`pill ${mongoOk ? "pill-ok" : "pill-warn"}`}
-          title={status?.mongo.detail ?? "Checking MongoDB"}
-        >
-          <Database size={13} aria-hidden="true" />
-          <span>MongoDB: {mongoOk ? "Live" : "Offline (Fallback)"}</span>
-        </span>
-
-        <span className={`pill ${isFake ? "pill-accent" : "pill-sky"}`}>
-          <Cpu size={13} aria-hidden="true" />
-          <span>
-            Model: {isFake ? "Offline Deterministic (Fake)" : `Live (${status?.llm_model})`}
-          </span>
-        </span>
-
-        <span className={`pill ${traceLive ? "pill-ok" : "pill-warn"}`}>
-          <Waypoints size={13} aria-hidden="true" />
-          <span>
-            Trace: {status?.langsmith_project ?? "lunaline-evaluation"} ({traceLive ? "Live" : "Key Unset"})
-          </span>
-        </span>
-
-        <span className="pill pill-sky">
-          <Clock size={13} aria-hidden="true" />
-          <span>TZ: {status?.business_timezone ?? "Asia/Kolkata"} (IST)</span>
-        </span>
-
-        {status?.demo_reset_enabled !== false && (
-          <button
-            type="button"
-            className="btn"
-            disabled={busy}
-            onClick={onResetDemo}
-            aria-label="Reset synthetic demo database"
-          >
-            <RotateCcw size={14} aria-hidden="true" />
-            <span>Reset Demo Data</span>
-          </button>
-        )}
+        <div className="nav-bar">
+          <nav className="nav-tabs" role="tablist" aria-label="Dashboard sections">
+            {NAV_ITEMS.map((item) => {
+              const count =
+                item.id === "human-review" && openReviewCount > 0
+                  ? openReviewCount
+                  : item.id === "waiting-list" && waitingCount > 0
+                    ? waitingCount
+                    : null;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  className="nav-tab"
+                  aria-selected={activeSection === item.id}
+                  onClick={() => onSelectSection(item.id)}
+                >
+                  <span>{item.label}</span>
+                  {count !== null && <span className="nav-meta-count">({count})</span>}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
       </div>
     </header>
   );
 }
-

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
@@ -10,12 +10,12 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
-describe("Luna Line Operations Console UI", () => {
+describe("Luna Line Field Service Operations Console", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
   });
 
-  it("renders live KPI metrics from API without hardcoded fake counters and executes DTMF + FAQ", async () => {
+  it("renders full-width overview metrics, prominent appointments table, collapsed developer details, and compact call workspace", async () => {
     const mockStatus = {
       app_name: "Luna Line",
       app_env: "development",
@@ -28,7 +28,7 @@ describe("Luna Line Operations Console UI", () => {
       telephony_provider: "mock",
       demo_reset_enabled: true,
       postgres: { ok: true, detail: "reachable" },
-      mongo: { ok: false, detail: "Mongo unreachable" },
+      mongo: { ok: true, detail: "reachable" },
     };
 
     const mockBooking = {
@@ -93,7 +93,7 @@ describe("Luna Line Operations Console UI", () => {
       if (url.endsWith("/api/v1/calls/start")) {
         return jsonResponse(
           {
-            status: "degraded",
+            status: "ok",
             idempotent_replay: false,
             assistant_message: "Press 1 to confirm tomorrow's visit, 2 to cancel, 3 to reschedule.",
             should_hangup: false,
@@ -127,23 +127,18 @@ describe("Luna Line Operations Console UI", () => {
               requires_human_handoff: false,
               handoff_reason: null,
               opt_out_recorded: false,
-              mongo_sync_status: "failed",
-              mongo_sync_error: "Mongo unreachable",
+              mongo_sync_status: "synced",
+              mongo_sync_error: null,
               last_turn_index: 0,
             },
-            persistence: {
-              postgres_saved: true,
-              mongo_synced: false,
-              mongo_sync_status: "failed",
-              mongo_error: "Mongo unreachable",
-            },
+            persistence: { postgres_saved: true, mongo_synced: true, mongo_sync_status: "synced", mongo_error: null },
           },
           201,
         );
       }
       if (url.endsWith("/api/v1/calls/call-ui-1")) {
         return jsonResponse({
-          status: "degraded",
+          status: "ok",
           call_response: {
             id: 1,
             call_id: "call-ui-1",
@@ -171,15 +166,15 @@ describe("Luna Line Operations Console UI", () => {
             requires_human_handoff: false,
             handoff_reason: null,
             opt_out_recorded: false,
-            mongo_sync_status: "failed",
-            mongo_sync_error: "Mongo unreachable",
+            mongo_sync_status: "synced",
+            mongo_sync_error: null,
             last_turn_index: 0,
           },
           booking_status: "pending",
           customer_do_not_call: false,
-          transcript_source: "postgres_fallback",
-          mongo_available: false,
-          mongo_error: "Mongo unreachable",
+          transcript_source: "mongodb",
+          mongo_available: true,
+          mongo_error: null,
           turns: [
             {
               turn_index: 0,
@@ -189,7 +184,7 @@ describe("Luna Line Operations Console UI", () => {
               response_text: "Press 1 to confirm tomorrow's visit, 2 to cancel, 3 to reschedule.",
               route: "calling_agent",
               extracted_json: null,
-              mongo_synced: false,
+              mongo_synced: true,
               created_at: "2026-12-28T17:50:00Z",
             },
           ],
@@ -199,7 +194,7 @@ describe("Luna Line Operations Console UI", () => {
         return jsonResponse({
           answered: true,
           answer: "Standard inspection charge is Rs 299 (synthetic demo pricing).",
-          citations: [{ doc_id: "faq-inspection-01", title: "Inspection Fee", score: 0.88, excerpt: "299" }],
+          citations: [{ doc_id: "faq-inspection-01", title: "Inspection Fee Policy", score: 0.88, excerpt: "299" }],
           abstained: false,
           abstain_reason: null,
           requires_human_handoff: false,
@@ -213,29 +208,49 @@ describe("Luna Line Operations Console UI", () => {
 
     render(<App />);
 
-    expect(await screen.findByText(/1 Field Techs/)).toBeInTheDocument();
-    expect(screen.getAllByText("1 Active").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText(/PostgreSQL: Ready/)).toBeInTheDocument();
-    expect(screen.getByText(/MongoDB: Offline/)).toBeInTheDocument();
-    expect(screen.getByText(/Offline Deterministic \(Fake\)/)).toBeInTheDocument();
+    // 4-metric overview strip & prominent appointments table appear together cleanly
+    const kpiStrip = await screen.findByLabelText("Appointment confirmation overview");
+    expect(within(kpiStrip).getByText("Pending Confirmations")).toBeInTheDocument();
+    expect(within(kpiStrip).getByText("1")).toBeInTheDocument();
+
+    const table = await screen.findByRole("table", { name: "Appointments operations table" });
+    expect(within(table).getByText("Alice Mercer")).toBeInTheDocument();
+    expect(within(table).getByText("Maya Lin")).toBeInTheDocument();
+
+    // No developer telemetry on main dashboard when healthy
+    expect(screen.queryByText(/PostgreSQL:/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/MongoDB:/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/fake_offline/i)).not.toBeInTheDocument();
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: /Start Call/i }));
+    // Toggle Grid layout cleanly
+    await user.click(screen.getByRole("button", { name: "Grid" }));
+    expect(screen.queryByRole("table", { name: "Appointments operations table" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Table" }));
 
+    // Open two-column Call Workspace via header Start call button
+    await user.click(screen.getByRole("button", { name: "Start call" }));
+    expect(screen.getByText("Select an appointment to start a call.")).toBeInTheDocument();
+    expect(screen.queryByText(/awaiting_active_call/i)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Place call" }));
     await waitFor(() => {
       expect(screen.getByText(/Press 1 to confirm tomorrow's visit/i)).toBeInTheDocument();
     });
-    expect(screen.getByRole("button", { name: "Press key 1" })).toBeEnabled();
+    expect(screen.getByText("Luna Line Assistant")).toBeInTheDocument();
+    expect(screen.queryByText(/route:/i)).not.toBeInTheDocument();
 
-    await user.type(screen.getByLabelText(/Direct Grounded FAQ Check/i), "What is the inspection fee?");
-    await user.click(screen.getByRole("button", { name: /Ask FAQ/i }));
+    await user.type(screen.getByLabelText(/Common Customer Questions/i), "What is the inspection fee?");
+    await user.click(screen.getByRole("button", { name: "Ask FAQ" }));
+    expect(await screen.findByText(/Inspection Fee Policy/i)).toBeInTheDocument();
 
-    await waitFor(() => {
-      expect(screen.getByText(/faq-inspection-01/i)).toBeInTheDocument();
-    });
+    // Developer details drawer opens on request
+    await user.click(screen.getByRole("button", { name: /Developer details/i }));
+    expect(await screen.findByText(/PostgreSQL authoritative store/i)).toBeInTheDocument();
+    expect(screen.getByText(/Raw call extraction payload/i)).toBeInTheDocument();
   });
 
-  it("supports 3D frame toggle, cancel/waitlist backfill, preset escalation resolution, and demo reset", async () => {
+  it("supports View schedule, Waiting List backfill, Human Review resolution, 3D model, and demo reset", async () => {
     let handoffResolved = false;
     const mockStatus = {
       app_name: "Luna Line",
@@ -249,7 +264,7 @@ describe("Luna Line Operations Console UI", () => {
       telephony_provider: "mock",
       demo_reset_enabled: true,
       postgres: { ok: true, detail: "reachable" },
-      mongo: { ok: false, detail: "Mongo unreachable" },
+      mongo: { ok: true, detail: "reachable" },
     };
     const activeVisit = {
       id: 1,
@@ -289,12 +304,35 @@ describe("Luna Line Operations Console UI", () => {
               },
               active_visits: [activeVisit],
               cancelled_visits: [],
-              open_slots: [],
+              open_slots: [
+                {
+                  technician_id: 1,
+                  technician_code: "tech-01",
+                  technician_name: "Maya Lin",
+                  start_time: "2026-12-29T06:00:00Z",
+                  end_time: "2026-12-29T07:00:00Z",
+                  start_time_ist: "2026-12-29T11:30:00+05:30",
+                  end_time_ist: "2026-12-29T12:30:00+05:30",
+                },
+              ],
             },
           ],
         });
       }
-      if (url.endsWith("/api/v1/waiting-list")) return jsonResponse([]);
+      if (url.endsWith("/api/v1/waiting-list")) {
+        return jsonResponse([
+          {
+            id: 1,
+            customer_name: "Kendra Morales",
+            customer_phone: "+1-555-0301",
+            preferred_service: "Washing Machine Service",
+            priority: 1,
+            status: "waiting",
+            preferred_technician_id: 1,
+            created_at: "2026-12-28T10:00:00Z",
+          },
+        ]);
+      }
       if (url.endsWith("/api/v1/decisions")) return jsonResponse([]);
       if (url.endsWith("/api/v1/handoffs")) {
         return jsonResponse([
@@ -311,7 +349,7 @@ describe("Luna Line Operations Console UI", () => {
             status: handoffResolved ? "resolved" : "open",
             resolution_action: handoffResolved ? "manual_follow_up" : null,
             resolution_notes: null,
-            resolved_by: handoffResolved ? "ops-supervisor-1" : null,
+            resolved_by: handoffResolved ? "coordinator-desk" : null,
             created_at: "2026-12-28T18:00:00Z",
             resolved_at: handoffResolved ? "2026-12-28T18:01:00Z" : null,
           },
@@ -326,7 +364,7 @@ describe("Luna Line Operations Console UI", () => {
             handoff_ref: "HND-TEST01",
             status: "resolved",
             resolution_action: "manual_follow_up",
-            resolved_by: "ops-supervisor-1",
+            resolved_by: "coordinator-desk",
           },
           booking: activeVisit,
           decision: { id: 1, rule_code: "RULE_HUMAN_MANUAL_FOLLOW_UP" },
@@ -350,24 +388,28 @@ describe("Luna Line Operations Console UI", () => {
     render(<App />);
     const user = userEvent.setup();
 
-    expect(await screen.findByText("HND-TEST01")).toBeInTheDocument();
+    await screen.findByText("Alice Mercer");
 
-    // Toggle Blender 3D Handset preview cleanly
-    await user.click(screen.getByRole("button", { name: /3D Model/i }));
-    expect(await screen.findByText(/Original Blender Handset Asset/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Press key 1" })).toBeDisabled();
+    // Click top-right View schedule -> Technician Capacity + Schedule Table + Fill freed slots
+    await user.click(screen.getByRole("button", { name: "View schedule" }));
+    expect(await screen.findByText(/Technician Capacity/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Fill freed slots" }));
+    expect(await screen.findByText(/Assigned Kendra Morales/i)).toBeInTheDocument();
 
-    // Resolve open human handoff
-    await user.click(screen.getByRole("button", { name: /Follow-Up Done/i }));
-    await waitFor(() => {
-      expect(screen.getByText(/Recently Resolved Handoffs/i)).toBeInTheDocument();
-    });
+    // Open Waiting List tab cleanly
+    await user.click(screen.getByRole("tab", { name: /Waiting List/i }));
+    expect(screen.getByRole("table", { name: "Waiting list customers" })).toBeInTheDocument();
 
-    // Waitlist backfill renders pending confirmation banner cleanly
-    await user.click(screen.getByRole("button", { name: /Fill Freed Slots/i }));
-    expect(await screen.findByText(/BK-WL-TEST.*pending confirmation/i)).toBeInTheDocument();
+    // Open Human Review tab and resolve open request
+    await user.click(screen.getByRole("tab", { name: /Human Review/i }));
+    expect(screen.getByText(/Urgent safety concern reported/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Follow-up done" }));
+    expect(await screen.findByText(/Completed Human Reviews/i)).toBeInTheDocument();
 
-    // Scoped synthetic demo reset
+    // Switch to Call Simulation tab, check 3D handset preview + Reset demo data
+    await user.click(screen.getByRole("tab", { name: "Call Simulation" }));
+    await user.click(screen.getByRole("button", { name: /3D handset model/i }));
+    expect(await screen.findByText(/Luna Line 3D Handset Model/i)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Reset synthetic demo database/i }));
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(
@@ -377,14 +419,17 @@ describe("Luna Line Operations Console UI", () => {
     });
   });
 
-  it("displays an explicit error banner when backend API returns an error", async () => {
+  it("shows connection warning and dash placeholders instead of misleading zero counts when backend fails", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => jsonResponse({ detail: "Simulated DB failure" }, 503)),
+      vi.fn(async () => jsonResponse({ detail: "Database offline" }, 503)),
     );
 
     render(<App />);
-    expect(await screen.findByRole("alert")).toHaveTextContent("Simulated DB failure");
+    expect(await screen.findByText(/Unable to reach the scheduling service cleanly\./i)).toBeInTheDocument();
+    const kpiStrip = screen.getByLabelText("Appointment confirmation overview");
+    expect(within(kpiStrip).getAllByText("—").length).toBe(4);
+    expect(screen.getByText(/Unable to load appointments from the scheduling server\./i)).toBeInTheDocument();
   });
 
   it("blocks cancelled bookings, handles non-repeatable presets, and flags Neha Kapoor service mismatch", async () => {
@@ -487,7 +532,7 @@ describe("Luna Line Operations Console UI", () => {
           total_cancelled_visits: 1,
           technicians: [
             {
-              technician: { id: 1, code: "tech-01", name: "Maya Lin", specialty: "Washer & Dryer Repair", phone: "+1-555-0101", is_active: true },
+              technician: { id: 1, code: "tech-01", name: "Maya Lin", specialty: "Washer & Dryer", phone: "+1-555-0101", is_active: true },
               active_visits: [bk3Pending],
               cancelled_visits: [bk2Cancelled],
               open_slots: [],
@@ -501,20 +546,20 @@ describe("Luna Line Operations Console UI", () => {
           ],
         });
       }
-      if (url.endsWith("/api/v1/waiting-list")) return jsonResponse([]);
-      if (url.endsWith("/api/v1/handoffs")) return jsonResponse([]);
-      if (url.endsWith("/api/v1/decisions")) return jsonResponse([]);
+      if (url.endsWith("/api/v1/waiting-list") || url.endsWith("/api/v1/handoffs") || url.endsWith("/api/v1/decisions")) {
+        return jsonResponse([]);
+      }
       if (url.endsWith("/api/v1/calls/simulate-scenario") && init?.method === "POST") {
         return jsonResponse({
-          status: "ok",
-          steps: [],
+          scenario_id: "scen-1",
+          turn_results: [],
           final_state: {
             status: "ok",
             call_response: {
               id: 3,
-              call_id: "call-c3",
-              run_id: "run-c3",
-              call_attempt_id: "att-c3",
+              call_id: "call-clara-1",
+              run_id: "run-1",
+              call_attempt_id: "att-1",
               booking_id: 3,
               customer_id: 3,
               provider: "mock",
@@ -531,7 +576,7 @@ describe("Luna Line Operations Console UI", () => {
               preferred_window_end: null,
               is_time_uncertain: false,
               urgency: "normal",
-              missing_fields: [],
+              missing_fields: ["appliance_issue", "address_landmark", "preferred_time"],
               uncertain_fields: [],
               faq_question: null,
               requires_human_handoff: true,
@@ -555,7 +600,7 @@ describe("Luna Line Operations Console UI", () => {
           {
             status: "ok",
             idempotent_replay: false,
-            assistant_message: "Prompt",
+            assistant_message: "Kal ki visit confirm karne ke liye 1 dabaiye...",
             should_hangup: false,
             next_route: "calling_agent",
             booking_status: "pending",
@@ -596,48 +641,8 @@ describe("Luna Line Operations Console UI", () => {
           201,
         );
       }
-      if (url.endsWith("/api/v1/calls/call-neha-9/respond")) {
-        return jsonResponse({
-          status: "ok",
-          idempotent_replay: false,
-          assistant_message: "Reschedule details noted",
-          should_hangup: true,
-          next_route: "end",
-          booking_status: "pending",
-          customer_do_not_call: false,
-          call_response: {
-            id: 9,
-            call_id: "call-neha-9",
-            run_id: "run-neha-9",
-            call_attempt_id: "att-neha-9",
-            booking_id: 9,
-            customer_id: 9,
-            provider: "mock",
-            language: "hinglish",
-            current_stage: "ended",
-            outcome: "reschedule_details_collected",
-            dtmf_key: "3",
-            retry_count: 0,
-            intent: "reschedule_booking",
-            appliance_issue: "washing machine leakage",
-            address_landmark: "Metro Gate",
-            preferred_slot_text: "4 pm to 5 pm",
-            preferred_window_start: "2026-12-29T10:30:00Z",
-            preferred_window_end: "2026-12-29T11:30:00Z",
-            is_time_uncertain: false,
-            urgency: "normal",
-            missing_fields: [],
-            uncertain_fields: [],
-            faq_question: null,
-            requires_human_handoff: true,
-            handoff_reason: "service_classification_mismatch",
-            opt_out_recorded: false,
-            mongo_sync_status: "synced",
-            mongo_sync_error: null,
-            last_turn_index: 2,
-          },
-          persistence: { postgres_saved: true, mongo_synced: true, mongo_sync_status: "synced", mongo_error: null },
-        });
+      if (url.endsWith("/api/v1/calls/call-neha-9/respond") && init?.method === "POST") {
+        return jsonResponse({ status: "ok", idempotent_replay: false });
       }
       if (url.endsWith("/api/v1/calls/call-neha-9")) {
         return jsonResponse({
@@ -655,12 +660,12 @@ describe("Luna Line Operations Console UI", () => {
             outcome: "reschedule_details_collected",
             dtmf_key: "3",
             retry_count: 0,
-            intent: "reschedule_booking",
-            appliance_issue: "washing machine leakage",
-            address_landmark: "Metro Gate",
-            preferred_slot_text: "4 pm to 5 pm",
-            preferred_window_start: "2026-12-29T10:30:00Z",
-            preferred_window_end: "2026-12-29T11:30:00Z",
+            intent: "reschedule",
+            appliance_issue: "Washing machine leaking from drum",
+            address_landmark: "near Lotus Square",
+            preferred_slot_text: "3 pm to 4 pm",
+            preferred_window_start: "2026-12-29T09:30:00Z",
+            preferred_window_end: "2026-12-29T10:30:00Z",
             is_time_uncertain: false,
             urgency: "normal",
             missing_fields: [],
@@ -688,38 +693,35 @@ describe("Luna Line Operations Console UI", () => {
     render(<App />);
     const user = userEvent.setup();
 
-    // Cancelled BK-1002 is NOT selectable in PhoneSimulator dropdown, stays in cancelled schedule history
-    const visitSelect = (await screen.findByLabelText(/Active Eligible Visit/i)) as HTMLSelectElement;
+    await screen.findByText("Clara Osei");
+    await user.click(screen.getByRole("tab", { name: "Call Simulation" }));
+
+    const visitSelect = (await screen.findByLabelText(/Active Appointment/i)) as HTMLSelectElement;
     const optionTexts = Array.from(visitSelect.options).map((o) => o.text);
-    expect(optionTexts.some((t) => t.includes("BK-1002"))).toBe(false);
-    expect(screen.getByText(/cancelled \(history only/i)).toBeInTheDocument();
+    expect(optionTexts.some((t) => t.includes("Aarav Sharma"))).toBe(false);
 
-    // Preset targeting cancelled BK-1002 refuses cleanly instead of masking cancelled fixture
-    await user.click(screen.getByRole("button", { name: "2. No Answer" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(/BK-1002 was cancelled and is ineligible/i);
+    await user.click(screen.getByRole("button", { name: "Unanswered call" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/BK-1002.*was cancelled and is ineligible/i);
 
-    // Preset targeting opted-out BK-1008 refuses cleanly
-    await user.click(screen.getByRole("button", { name: "8. Do Not Call Again" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(/BK-1008 customer opted out/i);
+    await user.click(screen.getByRole("button", { name: "Do not call request" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/BK-1008 opted out/i);
 
-    // Another active preset (BK-1003) runs cleanly, and repeating it warns cleanly
-    await user.click(screen.getByRole("button", { name: "3. Changed Mind" }));
-    expect(await screen.findByText(/Outcome: changed_mind/i)).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "3. Changed Mind" }));
-    expect(await screen.findByText(/already ran on BK-1003/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Confirm then change mind" }));
+    expect(await screen.findByText(/Customer will not be home/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Confirm then change mind" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/already ran on BK-1003/i);
 
-    // Neha Kapoor reschedule with washing machine issue preserves Original service: Microwave Heating Check and flags discrepancy
     await user.selectOptions(visitSelect, "9");
-    await user.click(screen.getByRole("button", { name: /^Start Call$/i }));
+    await user.click(screen.getByRole("button", { name: "Place call" }));
     await user.click(await screen.findByRole("button", { name: "Press key 3" }));
     await waitFor(() => {
-      expect(screen.getByText(/Reschedule Pending Slot Selection/i)).toBeInTheDocument();
-      expect(screen.getByText(/Service vs\. Caller Issue Discrepancy/i)).toBeInTheDocument();
+      expect(screen.getByText(/New time selection pending/i)).toBeInTheDocument();
+      expect(screen.getByText(/Reported issue differs from original booked service/i)).toBeInTheDocument();
     });
-    expect(screen.getAllByText(/Original service: Microwave Heating Check/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/Microwave Heating Check/i).length).toBeGreaterThanOrEqual(1);
   });
 
-  it("disables Start Call and No Answer and shows clear preset message when zero active eligible bookings remain", async () => {
+  it("disables Place call and No Answer when zero active appointments remain", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url.endsWith("/api/v1/system/status")) {
@@ -780,13 +782,13 @@ describe("Luna Line Operations Console UI", () => {
 
     render(<App />);
     const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Start call" }));
 
-    expect(await screen.findByText(/No active pending\/confirmed bookings eligible/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^Start Call$/i })).toBeDisabled();
-    expect(screen.getByRole("button", { name: /^No Answer$/i })).toBeDisabled();
+    expect(screen.getByText(/No active appointments are available to call\./i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Place call" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "No Answer" })).toBeDisabled();
 
-    await user.click(screen.getByRole("button", { name: "0. Confirm + 3 Details (IST)" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(/No eligible active bookings remaining/i);
+    await user.click(screen.getByRole("button", { name: "Confirm visit with details" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/No active appointments remain for simulation/i);
   });
 });
-

@@ -1,60 +1,59 @@
-import type { BookingOut, DayScheduleResponse, HumanHandoffOut, WaitingListOut } from "../types/api";
+import type { BookingOut, HumanHandoffOut } from "../types/api";
+import type { NavSection } from "./StatusHeader";
 
 interface KpiSummaryBarProps {
-  schedule: DayScheduleResponse | null;
   bookings: BookingOut[];
-  waitingList: WaitingListOut[];
   handoffs: HumanHandoffOut[];
+  dataReady: boolean;
+  onNavigate: (section: NavSection) => void;
 }
 
-export function KpiSummaryBar({ schedule, bookings, waitingList, handoffs }: KpiSummaryBarProps) {
+export function KpiSummaryBar({
+  bookings,
+  handoffs,
+  dataReady,
+  onNavigate,
+}: KpiSummaryBarProps) {
   const pendingCount = bookings.filter((b) => b.status === "pending").length;
   const confirmedCount = bookings.filter((b) => b.status === "confirmed").length;
   const cancelledCount = bookings.filter((b) => b.status === "cancelled").length;
-  const openHandoffs = handoffs.filter((h) => h.status === "open").length;
-  const activeWaitlist = waitingList.filter((w) => w.status === "waiting").length;
-  const assignedWaitlist = waitingList.filter((w) => w.status === "booked").length;
+  const openReviewCount = handoffs.filter((h) => h.status === "open").length;
 
   return (
-    <section className="kpi-grid" aria-label="Schedule and queue summary">
-      <article className="kpi-card">
-        <div className="kpi-label">Tomorrow Visits ({schedule?.target_date ?? "2026-12-29"})</div>
-        <div className="kpi-value">{schedule?.total_active_visits ?? bookings.filter((b) => b.status !== "cancelled").length} Active</div>
-        <div className="kpi-sub">
-          <span className="pill pill-warn">Pending: {pendingCount}</span>
-          <span className="pill pill-ok">Confirmed: {confirmedCount}</span>
-          <span className="pill">Cancelled: {cancelledCount}</span>
-        </div>
-      </article>
+    <section className="kpi-strip" aria-label="Appointment confirmation overview">
+      <div className="kpi-tile kpi-tile-pending">
+        <div className="kpi-number">{dataReady ? pendingCount : "—"}</div>
+        <div className="kpi-label">Pending Confirmations</div>
+        <div className="kpi-sub">Awaiting customer response</div>
+      </div>
 
-      <article className="kpi-card">
-        <div className="kpi-label">Technicians Active</div>
-        <div className="kpi-value">{schedule?.technicians.length ?? 0} Field Techs</div>
-        <div className="kpi-sub">
-          <span>Authoritative PostgreSQL IST schedule</span>
-        </div>
-      </article>
+      <div className="kpi-tile kpi-tile-confirmed">
+        <div className="kpi-number">{dataReady ? confirmedCount : "—"}</div>
+        <div className="kpi-label">Confirmed Appointments</div>
+        <div className="kpi-sub">Ready for technician dispatch</div>
+      </div>
 
-      <article className="kpi-card">
-        <div className="kpi-label">Waiting List</div>
-        <div className="kpi-value">{waitingList.length} Customers</div>
-        <div className="kpi-sub">
-          <span className="pill pill-sky">Waiting: {activeWaitlist}</span>
-          <span className="pill pill-accent">Assigned (Pending): {assignedWaitlist}</span>
-        </div>
-      </article>
+      <div className="kpi-tile kpi-tile-cancelled">
+        <div className="kpi-number">{dataReady ? cancelledCount : "—"}</div>
+        <div className="kpi-label">Cancelled Appointments</div>
+        <div className="kpi-sub">Released back to open capacity</div>
+      </div>
 
-      <article className="kpi-card">
-        <div className="kpi-label">Human Escalation Queue</div>
-        <div className="kpi-value">{openHandoffs} Open</div>
-        <div className="kpi-sub">
-          <span className={`pill ${openHandoffs > 0 ? "pill-danger" : "pill-ok"}`}>
-            {openHandoffs > 0 ? "Action Required" : "Queue Clear"}
-          </span>
-          <span>Total logged: {handoffs.length}</span>
-        </div>
-      </article>
+      <button
+        type="button"
+        className="kpi-tile kpi-tile-btn kpi-tile-review"
+        onClick={() => onNavigate("human-review")}
+      >
+        <span className="kpi-number">{dataReady ? openReviewCount : "—"}</span>
+        <span className="kpi-label">Human Review</span>
+        <span className="kpi-sub">
+          {!dataReady
+            ? "Connecting to review queue"
+            : openReviewCount === 0
+              ? "No calls needing review"
+              : "Requires coordinator action"}
+        </span>
+      </button>
     </section>
   );
 }
-

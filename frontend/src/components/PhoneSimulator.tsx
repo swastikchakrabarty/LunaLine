@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from "react";
-import { Box, HelpCircle, Mic, Phone, PhoneMissed, PhoneOff, Send, Volume2 } from "lucide-react";
 import type { ScenarioPreset } from "../scenarios/presets";
 import { SCENARIO_PRESETS } from "../scenarios/presets";
 import type { BookingOut, CustomerOut } from "../types/api";
+import { formatBookingStatus } from "../utils/presentation";
 
 interface PhoneSimulatorProps {
   bookings: BookingOut[];
@@ -19,6 +19,8 @@ interface PhoneSimulatorProps {
   onSendText: (text: string) => void;
   onQueryFaq: (question: string) => void;
   onRunPreset: (preset: ScenarioPreset) => void;
+  onResetDemo?: () => void;
+  demoResetEnabled?: boolean;
   lastAssistantMessage: string | null;
 }
 
@@ -45,12 +47,15 @@ export function PhoneSimulator({
   onSendText,
   onQueryFaq,
   onRunPreset,
+  onResetDemo,
+  demoResetEnabled = false,
   lastAssistantMessage,
 }: PhoneSimulatorProps) {
   const [replyText, setReplyText] = useState("");
   const [faqInput, setFaqInput] = useState("");
   const [voiceConsent, setVoiceConsent] = useState(false);
   const [show3dModel, setShow3dModel] = useState(false);
+  const [showScenarios, setShowScenarios] = useState(true);
 
   const customersById = new Map(customers.map((c) => [c.id, c]));
   const eligibleBookings = bookings.filter((b) => b.status !== "cancelled");
@@ -112,27 +117,22 @@ export function PhoneSimulator({
   };
 
   return (
-    <section className="panel" aria-label="Simulated Phone Console">
-      <div className="panel-header">
-        <h2 className="panel-title">
-          <Phone size={16} aria-hidden="true" />
-          <span>Phone Simulator</span>
-        </h2>
-        <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-          <span className={`pill ${callActive ? "pill-ok" : "pill"}`}>
-            {callActive ? "Connected" : callEnded ? "Ended" : "Idle"}
-          </span>
-          <button
-            type="button"
-            className="btn btn-sm"
-            onClick={() => setShow3dModel((v) => !v)}
-            aria-expanded={show3dModel}
-            title="Toggle Blender 3D Low-Poly Handset Reference"
-          >
-            <Box size={13} aria-hidden="true" />
-            <span>{show3dModel ? "Hide 3D" : "3D Model"}</span>
-          </button>
+    <section className="ops-section" aria-label="Phone Simulator">
+      <div className="section-toolbar">
+        <div>
+          <h2 className="section-title">Phone Simulator</h2>
+          <div className="section-subtitle">
+            {callActive ? "Connected" : callEnded ? "Call ended" : "Select an appointment to dial"}
+          </div>
         </div>
+        <button
+          type="button"
+          className="btn btn-subtle btn-sm"
+          onClick={() => setShow3dModel((v) => !v)}
+          aria-expanded={show3dModel}
+        >
+          {show3dModel ? "Hide 3D handset" : "3D handset model"}
+        </button>
       </div>
 
       {show3dModel && (
@@ -140,108 +140,103 @@ export function PhoneSimulator({
           style={{
             display: "flex",
             alignItems: "center",
-            gap: 10,
-            padding: 10,
-            borderRadius: 10,
-            border: "1px solid var(--border-subtle)",
-            background: "var(--bg-input)",
+            gap: 12,
+            padding: "10px 12px",
+            borderRadius: 8,
+            background: "var(--ivory)",
           }}
         >
           <img
             src="/assets/lunaline-phone-render.png"
-            alt="Original low-poly 3D smartphone chassis modeled in Blender"
-            style={{ width: 64, height: 96, objectFit: "contain" }}
+            alt="Original 3D smartphone handset model"
+            style={{ width: 52, height: 78, objectFit: "contain" }}
           />
-          <div style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>
-            <div style={{ color: "var(--text-primary)", fontWeight: 600 }}>
-              Original Blender Handset Asset
+          <div style={{ fontSize: "0.875rem", color: "var(--forest-ink-muted)" }}>
+            <div style={{ color: "var(--forest)", fontWeight: 600 }}>
+              Luna Line 3D Handset Model
             </div>
-            <div>267 polygons · unbranded slate chassis</div>
             <a
               href="/assets/lunaline-phone.glb"
               download
-              style={{ color: "var(--accent-sky)", textDecoration: "underline" }}
+              style={{ color: "var(--gold-text)", fontWeight: 600 }}
             >
-              Download GLB (41 KB)
+              Download GLB asset (41 KB)
             </a>
           </div>
         </div>
       )}
 
-      <div className="phone-bezel">
-        <div className="phone-notch" aria-hidden="true" />
-
-        <label htmlFor="visit-select" style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>
-          Active Eligible Visit / Customer
-        </label>
-        <select
-          id="visit-select"
-          className="select"
-          value={selectedBooking ? String(selectedBooking.id) : ""}
-          onChange={(e) => onSelectBooking(e.target.value ? Number(e.target.value) : null)}
-          disabled={busy || eligibleBookings.length === 0}
-        >
-          {eligibleBookings.length === 0 ? (
-            <option value="">No active eligible bookings available</option>
-          ) : (
-            eligibleBookings.map((b) => {
-              const cust = customersById.get(b.customer_id);
-              const dncTag = cust?.do_not_call ? " [OPTED-OUT]" : "";
-              const istHour = b.start_time_ist.slice(11, 16);
-              return (
-                <option key={b.id} value={b.id}>
-                  {b.booking_ref} · {b.customer_name} ({istHour} IST · {b.status}){dncTag}
-                </option>
-              );
-            })
-          )}
-        </select>
+      <div className="handset-surface">
+        <div>
+          <label htmlFor="visit-select" className="handset-label">
+            Active Appointment
+          </label>
+          <select
+            id="visit-select"
+            className="select"
+            value={selectedBooking ? String(selectedBooking.id) : ""}
+            onChange={(e) => onSelectBooking(e.target.value ? Number(e.target.value) : null)}
+            disabled={busy || eligibleBookings.length === 0}
+          >
+            {eligibleBookings.length === 0 ? (
+              <option value="">No active appointments available</option>
+            ) : (
+              eligibleBookings.map((b) => {
+                const cust = customersById.get(b.customer_id);
+                const optOutLabel = cust?.do_not_call ? " · Opted out" : "";
+                const istHour = b.start_time_ist.slice(11, 16);
+                return (
+                  <option key={b.id} value={b.id}>
+                    {b.customer_name} · {istHour} IST ({formatBookingStatus(b.status)}){optOutLabel}
+                  </option>
+                );
+              })
+            )}
+          </select>
+        </div>
 
         {eligibleBookings.length === 0 && (
-          <div className="pill pill-warn" role="status">
-            No active pending/confirmed bookings eligible for automated calls. Cancelled visits appear in schedule history.
+          <div className="handset-prompt" role="status">
+            No active appointments are available to call. Cancelled appointments stay on the Schedule.
           </div>
         )}
 
         {selectedCustomer?.do_not_call && (
-          <div className="pill pill-danger" role="status">
-            Customer marked do_not_call=true (automated calls blocked)
+          <div className="handset-prompt" role="status">
+            This customer asked not to receive automated calls.
           </div>
         )}
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6 }}>
+        <div className="handset-action-row">
           <button
             type="button"
-            className="btn btn-primary btn-sm"
+            className="btn btn-gold btn-sm"
             onClick={onStartCall}
             disabled={!canStartCall}
           >
-            <Phone size={13} aria-hidden="true" />
-            <span>Start Call</span>
+            Place call
           </button>
           <button
             type="button"
-            className="btn btn-sm"
+            className="btn btn-handset-secondary btn-sm"
             onClick={onSimulateNoAnswer}
             disabled={!canStartCall}
           >
-            <PhoneMissed size={13} aria-hidden="true" />
-            <span>No Answer</span>
+            No Answer
           </button>
           <button
             type="button"
-            className="btn btn-danger btn-sm"
+            className="btn btn-handset-end btn-sm"
             onClick={onEndCall}
             disabled={busy || !callActive}
           >
-            <PhoneOff size={13} aria-hidden="true" />
-            <span>End Call</span>
+            End Call
           </button>
         </div>
 
-        <div className="dtmf-banner" role="note">
-          <strong>Press 1</strong> to Confirm &middot; <strong>2</strong> to Cancel &middot;{" "}
-          <strong>3</strong> to Reschedule
+        <div className="handset-prompt" role="note">
+          Prompt: Press <strong>1</strong> to confirm, <strong>2</strong> to cancel, or{" "}
+          <strong>3</strong> to reschedule.
         </div>
 
         <div className="keypad-grid" role="group" aria-label="Telephone keypad 0 to 9">
@@ -259,24 +254,23 @@ export function PhoneSimulator({
           ))}
         </div>
 
-        <form onSubmit={handleTextSubmit} style={{ display: "flex", gap: 6 }}>
+        <form onSubmit={handleTextSubmit} style={{ display: "flex", gap: 8 }}>
           <input
             type="text"
             className="input"
-            aria-label="Bilingual caller reply in English or Hindi"
-            placeholder="Reply in English, Hindi, or Hinglish..."
+            aria-label="Caller message in English or Hindi"
+            placeholder="Caller reply in English or Hindi..."
             value={replyText}
             onChange={(e) => setReplyText(e.target.value)}
             disabled={busy || !callActive}
           />
           <button
             type="submit"
-            className="btn btn-primary"
+            className="btn btn-gold"
             disabled={busy || !callActive || !replyText.trim()}
             aria-label="Send caller reply"
           >
-            <Send size={14} aria-hidden="true" />
-            <span>Send</span>
+            Send
           </button>
         </form>
 
@@ -286,8 +280,8 @@ export function PhoneSimulator({
             alignItems: "center",
             justifyContent: "space-between",
             gap: 8,
-            fontSize: "0.73rem",
-            color: "var(--text-secondary)",
+            fontSize: "0.8125rem",
+            color: "rgba(250, 249, 244, 0.85)",
           }}
         >
           <label style={{ display: "flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
@@ -296,28 +290,26 @@ export function PhoneSimulator({
               checked={voiceConsent}
               onChange={(e) => setVoiceConsent(e.target.checked)}
             />
-            <span>Browser Voice Consent (Optional)</span>
+            <span>Browser voice input/speech</span>
           </label>
           {voiceConsent && (
-            <div style={{ display: "flex", gap: 4 }}>
+            <div style={{ display: "flex", gap: 6 }}>
               <button
                 type="button"
-                className="btn btn-sm"
+                className="btn btn-handset-secondary btn-sm"
                 onClick={handleStartMic}
                 aria-label="Dictate caller message using browser microphone"
-                title="Browser voice input"
               >
-                <Mic size={12} aria-hidden="true" />
+                Speak
               </button>
               <button
                 type="button"
-                className="btn btn-sm"
+                className="btn btn-handset-secondary btn-sm"
                 onClick={() => lastAssistantMessage && speakMessage(lastAssistantMessage)}
                 disabled={!lastAssistantMessage}
-                aria-label="Read latest agent message aloud"
-                title="Play latest agent reply"
+                aria-label="Read latest assistant message aloud"
               >
-                <Volume2 size={12} aria-hidden="true" />
+                Listen
               </button>
             </div>
           )}
@@ -325,15 +317,15 @@ export function PhoneSimulator({
       </div>
 
       <form onSubmit={handleFaqSubmit} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-        <label htmlFor="faq-quick-input" style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>
-          Direct Grounded FAQ Check (RAG)
+        <label htmlFor="faq-quick-input" style={{ fontSize: "0.875rem", fontWeight: 600, color: "var(--forest)" }}>
+          Common Customer Questions
         </label>
-        <div style={{ display: "flex", gap: 6 }}>
+        <div style={{ display: "flex", gap: 8 }}>
           <input
             id="faq-quick-input"
             type="text"
             className="input"
-            placeholder="e.g. What is the inspection fee? or repair cost?"
+            placeholder="Ask about fees, hours, or cancellation..."
             value={faqInput}
             onChange={(e) => setFaqInput(e.target.value)}
             disabled={busy}
@@ -344,8 +336,7 @@ export function PhoneSimulator({
             disabled={busy || !faqInput.trim()}
             aria-label="Ask FAQ"
           >
-            <HelpCircle size={14} aria-hidden="true" />
-            <span>Ask FAQ</span>
+            Ask
           </button>
         </div>
       </form>
@@ -355,31 +346,49 @@ export function PhoneSimulator({
           style={{
             display: "flex",
             justifyContent: "space-between",
-            fontSize: "0.75rem",
-            color: "var(--text-secondary)",
-            marginBottom: 6,
+            alignItems: "center",
+            gap: 8,
+            marginBottom: showScenarios ? 8 : 0,
           }}
         >
-          <strong>Live Backend Scenario Presets</strong>
-          <span>Real PG + Graph</span>
-        </div>
-        <div className="scenario-grid">
-          {SCENARIO_PRESETS.map((preset) => (
+          <button
+            type="button"
+            className="btn btn-subtle btn-sm"
+            aria-expanded={showScenarios}
+            onClick={() => setShowScenarios((v) => !v)}
+          >
+            {showScenarios ? "Hide scenarios" : "Scenario demonstrations"}
+          </button>
+          {demoResetEnabled && onResetDemo && (
             <button
-              key={preset.id}
               type="button"
-              className="btn btn-sm"
-              style={{ justifyContent: "flex-start", textAlign: "left" }}
-              title={preset.description}
+              className="btn btn-subtle btn-sm"
               disabled={busy}
-              onClick={() => onRunPreset(preset)}
+              onClick={onResetDemo}
+              aria-label="Reset synthetic demo database"
             >
-              {preset.label}
+              Reset demo data
             </button>
-          ))}
+          )}
         </div>
+
+        {showScenarios && (
+          <div className="presets-grid">
+            {SCENARIO_PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                className="btn btn-subtle preset-btn"
+                title={preset.description}
+                disabled={busy}
+                onClick={() => onRunPreset(preset)}
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );
 }
-
