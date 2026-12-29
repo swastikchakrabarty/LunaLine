@@ -43,6 +43,7 @@ from lunaline.models.postgres import (
 )
 from lunaline.repositories.postgres_repo import PostgresRepository
 from lunaline.services.booking_service import BookingService, _is_slot_exclusion_violation
+from lunaline.services.compatibility import is_specialty_compatible
 from lunaline.observability.tracing import trace_span
 from lunaline.time_utils import business_day_bounds_utc, format_business_tz
 
@@ -316,6 +317,30 @@ class SchedulerService:
                 )
             ).one_or_none()
             if prior_dec is not None and prior_dec.booking_id is not None:
+                expected_tech = payload.technician_id
+                expected_ist_range = (
+                    f"{new_start_local.strftime('%H:%M')}-{new_end_local.strftime('%H:%M')} IST"
+                )
+                conflict = prior_dec.booking_id != booking_id
+                if not conflict:
+                    if prior_dec.decision_type == "rescheduled":
+                        if (
+                            (expected_tech is not None and prior_dec.technician_id != expected_tech)
+                            or prior_dec.new_start_time != new_start_utc
+                            or prior_dec.new_end_time != new_end_utc
+                        ):
+                            conflict = True
+                    elif expected_ist_range not in prior_dec.reason or (
+                        prior_dec.decision_type == "reschedule_rejected_full"
+                        and expected_tech is not None
+                        and f"technician {expected_tech}" not in prior_dec.reason
+                    ):
+                        conflict = True
+                if conflict:
+                    raise InvalidCallStateError(
+                        f"Idempotency conflict: reschedule key '{payload.idempotency_key}' "
+                        "already bound to a different booking or slot"
+                    )
                 existing_b = PostgresRepository.get_booking_by_id(session, prior_dec.booking_id)
                 assert existing_b is not None
                 alts = [AlternativeSlotOut.model_validate(a) for a in prior_dec.alternative_slots]
@@ -415,6 +440,14 @@ class SchedulerService:
                 booking.status = BookingStatus.CONFIRMED.value
                 session.flush()
 
+            target_tech_row = session.get(Technician, target_tech_id)
+            specialty_note = ""
+            if target_tech_row and not is_specialty_compatible(
+                booking.service_type, target_tech_row.specialty
+            ):
+                specialty_note = (
+                    f" [specialty_review: {booking.service_type} vs {target_tech_row.specialty}]"
+                )
             dec = SchedulerService.record_decision_in_tx(
                 session,
                 decision_type="rescheduled",
@@ -422,6 +455,7 @@ class SchedulerService:
                 reason=(
                     f"Atomically moved {booking.booking_ref} to technician {target_tech_id} "
                     f"({new_start_local.strftime('%Y-%m-%d %H:%M')}-{new_end_local.strftime('%H:%M')} IST)."
+                    f"{specialty_note}"
                 ),
                 run_id=payload.run_id,
                 call_id=payload.call_id,
@@ -651,6 +685,16 @@ class SchedulerService:
                         ).all()
                     )
 
+                    # Deterministic ordering: priority ASC, specialty/tech match tie-break, FIFO
+                    candidates.sort(
+                        key=lambda c: (
+                            c.priority,
+                            0 if c.preferred_technician_id == tech.id else 1,
+                            0 if is_specialty_compatible(c.preferred_service, tech.specialty) else 1,
+                            c.created_at,
+                            c.id,
+                        )
+                    )
                     chosen: WaitingListCustomer | None = None
                     for cand in candidates:
                         # Never double-book the same customer in overlapping time slots
@@ -672,6 +716,12 @@ class SchedulerService:
 
                     try:
                         with session.begin_nested():
+                            compat = is_specialty_compatible(chosen.preferred_service, tech.specialty)
+                            specialty_flag = (
+                                f" [specialty_review: {chosen.preferred_service} vs {tech.specialty}]"
+                                if not compat
+                                else ""
+                            )
                             new_booking = Booking(
                                 booking_ref=f"BK-WL-{uuid4().hex[:8].upper()}",
                                 customer_id=chosen.customer_id,
@@ -684,7 +734,7 @@ class SchedulerService:
                                 status=BookingStatus.PENDING.value,
                                 notes=(
                                     f"Waitlist assignment from {released.booking_ref}; "
-                                    "pending explicit customer confirmation (no implied consent)."
+                                    f"pending explicit customer confirmation (no implied consent).{specialty_flag}"
                                 ),
                             )
                             session.add(new_booking)
@@ -704,7 +754,7 @@ class SchedulerService:
                                 rule_code="RULE_WAITLIST_PRIORITY_FIFO",
                                 reason=(
                                     f"Assigned waitlist customer {chosen.customer_name} (priority={chosen.priority}) "
-                                    f"to freed slot {ist_start} as pending confirmation."
+                                    f"to freed slot {ist_start} as pending confirmation.{specialty_flag}"
                                 ),
                                 run_id=run_id,
                                 booking_id=new_booking.id,
@@ -766,15 +816,32 @@ class SchedulerService:
                     )
                 ).one_or_none()
                 if existing_idem is not None:
+                    dec_obj = session.scalars(
+                        select(SchedulingDecision)
+                        .where(SchedulingDecision.idempotency_key == f"handoff:{payload.idempotency_key}")
+                    ).one()
+                    conflict = (
+                        existing_idem.id != handoff_id
+                        or existing_idem.resolution_action != payload.action
+                        or existing_idem.resolved_by != payload.resolved_by
+                    )
+                    if not conflict and payload.action == "reschedule_visit":
+                        if (
+                            (payload.new_technician_id is not None and dec_obj.technician_id != payload.new_technician_id)
+                            or dec_obj.new_start_time != payload.new_start_time.astimezone(UTC)  # type: ignore[union-attr]
+                            or dec_obj.new_end_time != payload.new_end_time.astimezone(UTC)  # type: ignore[union-attr]
+                        ):
+                            conflict = True
+                    if conflict:
+                        raise InvalidCallStateError(
+                            f"Idempotency conflict: handoff key '{payload.idempotency_key}' "
+                            "reused with different handoff or resolution parameters"
+                        )
                     booking_obj = (
                         PostgresRepository.get_booking_by_id(session, existing_idem.booking_id)
                         if existing_idem.booking_id
                         else None
                     )
-                    dec_obj = session.scalars(
-                        select(SchedulingDecision)
-                        .where(SchedulingDecision.idempotency_key == f"handoff:{payload.idempotency_key}")
-                    ).one()
                     res = HumanHandoffResolveResponse(
                         idempotent_replay=True,
                         handoff=HumanHandoffOut.model_validate(existing_idem),

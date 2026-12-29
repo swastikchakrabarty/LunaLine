@@ -1,0 +1,87 @@
+{
+  "app_url": "http://127.0.0.1:5173",
+  "checks": {
+    "initial_seed": "PASS (10 active pending visits, 3 techs, 4 waitlist, PG Ready, MongoDB Live)",
+    "blender_3d_optional": "PASS (267-poly render + GLB toggle works cleanly without blocking keypad)",
+    "press_1_confirm_and_detail": "PASS (confirmed_with_details, IST->UTC, RULE_CONFIRMED_SLOT)",
+    "press_2_cancel_and_waitlist": "PASS (cancelled freed slot, BK-1002 excluded from dropdown + FIFO/priority waitlist pending)",
+    "fix6_issue_vs_service_and_pending_move": "PASS (BK-1009 kept Original service, flagged mismatch, showed RULE_RESCHEDULE_PENDING_DECISION)",
+    "press_3_hindi_reschedule": "PASS (Hindi extraction + atomic UI reschedule to open IST slot)",
+    "rag_known_citation": "PASS (faq-inspection-01, synthetic ₹299)",
+    "mandatory_presets": {
+      "1. Input 7": "PASS",
+      "2. No Answer": "PASS",
+      "3. Changed Mind": "PASS",
+      "4. After Lunch Maybe": "PASS",
+      "5. Full Slot Conflict": "PASS",
+      "6. Burning Smell": "PASS",
+      "7. Unknown Repair Price": "PASS",
+      "8. Do Not Call Again": "PASS"
+    },
+    "non_repeatable_preset_guard": "PASS (repeat preset blocked: Preset '8. Do Not Call Again' already ran on BK-1008. Use Reset Demo Data to restore fixtu)",
+    "opt_out_recall_blocked_and_handoff_resolve": "PASS (409 banner rendered cleanly without raw phone + escalation resolved)",
+    "mobile_responsive": "PASS (scrollWidth=390, innerWidth=390)"
+  },
+  "unexpected_errors": [],
+  "intentional_error_events": [
+    "Failed to load resource: the server responded with a status of 409 (Conflict)"
+  ],
+  "api_post_e2e": {
+    "health_status": 200,
+    "health_body": {
+      "status": "ok",
+      "app": "Luna Line",
+      "telephony_provider": "mock",
+      "postgres": {
+        "ok": true,
+        "detail": "reachable"
+      },
+      "mongo": {
+        "ok": true,
+        "detail": "reachable"
+      }
+    },
+    "system_status": {
+      "app_name": "Luna Line",
+      "app_env": "development",
+      "business_timezone": "Asia/Kolkata",
+      "default_target_date": "2026-12-29",
+      "llm_provider_mode": "fake_offline",
+      "llm_model": "fake-structured-lunaline",
+      "langsmith_project": "lunaline-evaluation",
+      "langsmith_live_enabled": false,
+      "telephony_provider": "mock",
+      "demo_reset_enabled": true,
+      "postgres": {
+        "ok": true,
+        "detail": "reachable"
+      },
+      "mongo": {
+        "ok": true,
+        "detail": "reachable"
+      }
+    },
+    "total_active_visits": 10,
+    "handoff_count": 7
+  },
+  "langsmith_public_links": {
+    "success": {
+      "url": "https://aws.smith.langchain.com/public/aee74cad-8d3b-49f0-8447-a1c4f94adb6e/r",
+      "http_status": 403,
+      "final_url": "https://aws.smith.langchain.com/public/aee74cad-8d3b-49f0-8447-a1c4f94adb6e/r",
+      "title": "ERROR: The request could not be satisfied",
+      "requires_login": false,
+      "contains_lunaline_text": false,
+      "excerpt": "403 ERROR The request could not be satisfied. Request blocked. We can't connect to the server for this app or website at this time. There might be too much traffic or a configuration error. Try again later, or contact th"
+    },
+    "controlled_failure": {
+      "url": "https://aws.smith.langchain.com/public/910a7d17-95ee-412c-9186-4c0bf84d773b/r",
+      "http_status": 403,
+      "final_url": "https://aws.smith.langchain.com/public/910a7d17-95ee-412c-9186-4c0bf84d773b/r",
+      "title": "ERROR: The request could not be satisfied",
+      "requires_login": false,
+      "contains_lunaline_text": false,
+      "excerpt": "403 ERROR The request could not be satisfied. Request blocked. We can't connect to the server for this app or website at this time. There might be too much traffic or a configuration error. Try again later, or contact th"
+    }
+  }
+}

@@ -8,29 +8,29 @@
 
 ## 1. Phase 1 Gap Fixes Applied
 
-- **Non-Destructive Schema Migration ([20261228_0002_customers_and_call_responses.py](file:///home/jiniii/Desktop/LunaLine/alembic/versions/20261228_0002_customers_and_call_responses.py)):**
+- **Non-Destructive Schema Migration ([20261228_0002_customers_and_call_responses.py](../alembic/versions/20261228_0002_customers_and_call_responses.py)):**
   - Added `customers` (`customer_ref`, `name`, `phone`, `preferred_language`, `address_landmark`, `do_not_call`, `opted_out_at`, `opt_out_reason`).
   - Non-destructively backfilled and attached `NOT NULL` foreign keys (`customer_id -> customers.id`, `ON DELETE RESTRICT`) on `bookings` (explicitly modeling Visits & Final Schedule) and `waiting_list_customers`.
   - Added `call_responses` (linking `booking_id` and `customer_id`, unique `call_id` and `call_attempt_id`, `run_id`, structured extraction columns, `urgency`, `requires_human_handoff`, `opt_out_recorded`, `mongo_sync_status`, `mongo_sync_error`) and `call_turn_records` (ordered `(call_id, turn_index)` and idempotent `(call_id, idempotency_key)`).
   - Preserved `0001_phase1_schema` safeguards untouched: `btree_gist` exclusion constraint `excl_bookings_active_technician_time`, `ck_bookings_valid_time_range`, `ck_bookings_valid_status`, `FOR UPDATE` technician/booking locks, and raw SQL/concurrency tests.
-- **Seed Correction ([seed.py](file:///home/jiniii/Desktop/LunaLine/src/lunaline/db/seed.py)):**
+- **Seed Correction ([seed.py](../src/lunaline/db/seed.py)):**
   - Deterministically and idempotently seeds **14 customers**, **3 technicians**, **10 initial active tomorrow bookings awaiting confirmation (`status='pending'`)**, and **4 waiting-list customers** (`status='waiting'`), with zero prematurely cancelled initial visits.
 
 ---
 
 ## 2. Phase 2 Capabilities Implemented
 
-- **Calling Agent ([calling_agent.py](file:///home/jiniii/Desktop/LunaLine/src/lunaline/agents/calling_agent.py)):**
+- **Calling Agent ([calling_agent.py](../src/lunaline/agents/calling_agent.py)):**
   - Natural English, Devanagari Hindi, and Roman Hindi confirmation prompts (`"Press 1 to confirm tomorrow's visit, 2 to cancel, 3 to reschedule."` / `"कल की विज़िट कन्फ़र्म करने के लिए 1 दबाएँ..."`).
   - `1` -> confirms visit tentatively and routes to Detail Agent; `2` -> cancels safely via `BookingService.cancel_booking_in_tx` and frees slot; `3` -> records reschedule request and routes to Detail Agent without booking a premature new slot.
   - Bounded invalid-key retries (`max_dtmf_retries=2`, persisting keys like `7`), explicit `no_answer` handling without fictitious confirmation, ambiguous input rejection, and English/Hindi opt-out (`customers.do_not_call=true`, blocking subsequent automated calls).
   - Changed-mind detection (`"Actually, I will not be home"`) clears tentative confirmation back to `pending` and records `changed_mind`.
-- **Detail Agent & LangChain Structured Output ([detail_agent.py](file:///home/jiniii/Desktop/LunaLine/src/lunaline/agents/detail_agent.py), [langchain_adapter.py](file:///home/jiniii/Desktop/LunaLine/src/lunaline/llm/langchain_adapter.py)):**
+- **Detail Agent & LangChain Structured Output ([detail_agent.py](../src/lunaline/agents/detail_agent.py), [langchain_adapter.py](../src/lunaline/llm/langchain_adapter.py)):**
   - Collects `appliance_issue`, `address_landmark`, and `preferred_time` incrementally across English, Devanagari Hindi, and Roman Hindi using `ChatPromptTemplate` + schema-constrained `DetailExtractionOutput` behind `DetailExtractorProtocol`.
   - Enforces strict JSON validation on `FakeStructuredChatModel` (fixing LangChain `PydanticOutputParser` partial-JSON `{}` fallback on truncated inputs like `"{not valid json"`).
   - Preserves vague times (e.g., `"after lunch, maybe"`) as uncertain (`preferred_window_start=null`, `is_time_uncertain=true`) and hands off after bounded clarifications (`max_detail_clarifications=3`).
   - Escalates urgent hazards (`"burning smell"`) immediately to human review without DIY troubleshooting/safety advice; routes unknown repair cost / FAQ questions to Phase 3 RAG/human handoff without guessing prices.
-- **Partial Graph & Idempotent API ([graph.py](file:///home/jiniii/Desktop/LunaLine/src/lunaline/agents/graph.py), [call_simulation_service.py](file:///home/jiniii/Desktop/LunaLine/src/lunaline/services/call_simulation_service.py), [routes.py](file:///home/jiniii/Desktop/LunaLine/src/lunaline/api/routes.py)):**
+- **Partial Graph & Idempotent API ([graph.py](../src/lunaline/agents/graph.py), [call_simulation_service.py](../src/lunaline/services/call_simulation_service.py), [routes.py](../src/lunaline/api/routes.py)):**
   - Compiles `StateGraph(CallGraphState)` connecting `Calling -> Detail -> Terminal/Handoff`.
   - Exposes `/api/v1/calls/start`, `/api/v1/calls/{call_id}/respond`, `/api/v1/calls/{call_id}`, `/api/v1/calls/{call_id}/sync-mongo`, `/api/v1/calls/simulate-scenario`, `/api/v1/customers`, and `/api/v1/call-responses`.
   - Tracks `mongo_sync_status` explicitly, surfaces `degraded` (or `503` when `require_mongo=true`) during MongoDB outages, serves `GET /api/v1/calls/{call_id}` via `postgres_fallback`, and supports replay via `sync-mongo`.

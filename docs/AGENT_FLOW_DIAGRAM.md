@@ -1,6 +1,6 @@
 # Luna Line — Multi-Agent LangGraph & Decision Flow
 
-See rendered diagram: [AGENT_FLOW_DIAGRAM.svg](file:///home/jiniii/Desktop/LunaLine/docs/AGENT_FLOW_DIAGRAM.svg)
+See rendered diagram: [AGENT_FLOW_DIAGRAM.svg](AGENT_FLOW_DIAGRAM.svg)
 
 ```mermaid
 flowchart TD

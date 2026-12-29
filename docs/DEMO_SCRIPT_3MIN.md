@@ -10,7 +10,7 @@
 - [ ] Browser open at `http://127.0.0.1:5173` (clean synthetic seed verified via **Reset Demo Data** button)
 - [ ] No `.env` or secret files open in tabs
 
-*(Recording Status Note: Automated screen-video capture was not executed because external MongoDB & LangSmith gates remain parked for user approval; capture this exact 3-minute walkthrough once authorized.)*
+*(Recording Status Note: Real 2:56 (`176.05s`) `1920x1080` H.264/AAC walkthrough recorded locally as `artifacts/LunaLine_Demo.mp4` against live PostgreSQL `18.6`, live Docker MongoDB `8.0.40`, Chrome Playwright capture, and offline fake model mode, featuring both hosted AWS LangSmith links. The MP4 stays excluded from Git via `.gitignore` and is delivered separately.)*
 
 ---
 

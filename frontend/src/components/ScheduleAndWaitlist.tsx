@@ -17,6 +17,15 @@ interface ScheduleAndWaitlistProps {
   onAssignWaitlist: () => void;
 }
 
+function classifyCategory(text: string | null | undefined): string | null {
+  if (!text) return null;
+  const s = ` ${text.toLowerCase()} `;
+  if (/(washing machine|washer|dryer|spin cycle)/.test(s)) return "laundry";
+  if (/(refrigerator|fridge|freezer|cooling|compressor|air conditioner|\bac\b)/.test(s)) return "cooling";
+  if (/(microwave|dishwasher|induction|cooktop|oven|kitchen)/.test(s)) return "kitchen";
+  return null;
+}
+
 export function ScheduleAndWaitlist({
   schedule,
   waitingList,
@@ -66,7 +75,7 @@ export function ScheduleAndWaitlist({
                     {visit.booking_ref}
                   </div>
                   <div style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>
-                    {visit.customer_name} &middot; {visit.service_type}
+                    {visit.customer_name} &middot; Original service: {visit.service_type}
                   </div>
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
@@ -107,14 +116,18 @@ export function ScheduleAndWaitlist({
               <div key={visit.id} className="slot-row" style={{ opacity: 0.72 }}>
                 <span className="mono" style={{ fontSize: "0.73rem" }}>
                   {visit.start_time_ist.slice(11, 16)}–{visit.end_time_ist.slice(11, 16)} IST &middot;{" "}
-                  {visit.booking_ref} ({visit.customer_name})
+                  {visit.booking_ref} ({visit.customer_name} · {visit.service_type})
                 </span>
-                <span className="pill">cancelled (freed)</span>
+                <span className="pill">cancelled (history only · freed)</span>
               </div>
             ))}
 
             {rescheduleTargetId !== null &&
-              group.active_visits.some((v) => v.id === rescheduleTargetId) && (
+              group.active_visits.some((v) => v.id === rescheduleTargetId) && (() => {
+                const targetVisit = group.active_visits.find((v) => v.id === rescheduleTargetId)!;
+                const visitCat = classifyCategory(targetVisit.service_type);
+                const techById = new Map(schedule.technicians.map((t) => [t.technician.id, t.technician]));
+                return (
                 <div
                   style={{
                     padding: 8,
@@ -126,26 +139,34 @@ export function ScheduleAndWaitlist({
                   }}
                 >
                   <div style={{ fontSize: "0.74rem", color: "var(--accent-violet)" }}>
-                    Select a genuinely available IST slot:
+                    Select a genuinely available IST slot for {targetVisit.booking_ref} ({targetVisit.service_type}):
                   </div>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
-                    {allOpenSlots.slice(0, 6).map((slot) => (
-                      <button
-                        key={`${slot.technician_id}-${slot.start_time}`}
-                        type="button"
-                        className="btn btn-sm"
-                        disabled={busy}
-                        onClick={() => {
-                          onRescheduleBooking(rescheduleTargetId, slot);
-                          setRescheduleTargetId(null);
-                        }}
-                      >
-                        {slot.technician_code} {slot.start_time_ist.slice(11, 16)} IST
-                      </button>
-                    ))}
+                    {allOpenSlots.slice(0, 8).map((slot) => {
+                      const slotTech = techById.get(slot.technician_id);
+                      const techCat = classifyCategory(slotTech?.specialty);
+                      const crossSpecialty = Boolean(visitCat && techCat && visitCat !== techCat);
+                      return (
+                        <button
+                          key={`${slot.technician_id}-${slot.start_time}`}
+                          type="button"
+                          className="btn btn-sm"
+                          disabled={busy}
+                          title={crossSpecialty ? `Specialty mismatch review: ${targetVisit.service_type} vs ${slotTech?.specialty}` : "Specialty compatible"}
+                          onClick={() => {
+                            onRescheduleBooking(rescheduleTargetId, slot);
+                            setRescheduleTargetId(null);
+                          }}
+                        >
+                          {slot.technician_code} {slot.start_time_ist.slice(11, 16)} IST
+                          {crossSpecialty ? " (Cross-specialty)" : ""}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
-              )}
+                );
+              })()}
 
             <div style={{ fontSize: "0.72rem", color: "var(--text-muted)" }}>
               Open IST slots:{" "}

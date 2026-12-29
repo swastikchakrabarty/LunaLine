@@ -3,7 +3,7 @@ export interface ScenarioPreset {
   label: string;
   description: string;
   kind: "call_scenario" | "full_slot_conflict" | "confirm_success";
-  defaultBookingIndex: number;
+  preferredBookingRef: string;
   simulateNoAnswer?: boolean;
   turns: Array<{ input_type: "dtmf" | "text"; dtmf_key?: string; text?: string }>;
 }
@@ -14,7 +14,7 @@ export const SCENARIO_PRESETS: ScenarioPreset[] = [
     label: "0. Confirm + 3 Details (IST)",
     description: "Press 1 + appliance issue, landmark, and 10–11 AM IST",
     kind: "confirm_success",
-    defaultBookingIndex: 0,
+    preferredBookingRef: "BK-1001",
     turns: [
       { input_type: "dtmf", dtmf_key: "1" },
       {
@@ -28,7 +28,7 @@ export const SCENARIO_PRESETS: ScenarioPreset[] = [
     label: "1. Input 7 (Retry)",
     description: "Presses 7 repeatedly -> bounded retries then handoff",
     kind: "call_scenario",
-    defaultBookingIndex: 0,
+    preferredBookingRef: "BK-1001",
     turns: [
       { input_type: "dtmf", dtmf_key: "7" },
       { input_type: "dtmf", dtmf_key: "7" },
@@ -40,7 +40,7 @@ export const SCENARIO_PRESETS: ScenarioPreset[] = [
     label: "2. No Answer",
     description: "Simulates unanswered call -> keeps visit pending + handoff",
     kind: "call_scenario",
-    defaultBookingIndex: 1,
+    preferredBookingRef: "BK-1002",
     simulateNoAnswer: true,
     turns: [],
   },
@@ -49,7 +49,7 @@ export const SCENARIO_PRESETS: ScenarioPreset[] = [
     label: "3. Changed Mind",
     description: "Press 1 then 'Actually, I will not be home' -> clears confirmation",
     kind: "call_scenario",
-    defaultBookingIndex: 2,
+    preferredBookingRef: "BK-1003",
     turns: [
       { input_type: "dtmf", dtmf_key: "1" },
       { input_type: "text", text: "Actually, I will not be home" },
@@ -60,7 +60,7 @@ export const SCENARIO_PRESETS: ScenarioPreset[] = [
     label: "4. After Lunch Maybe",
     description: "Vague time 'Come sometime after lunch, maybe' -> clarify/handoff",
     kind: "call_scenario",
-    defaultBookingIndex: 3,
+    preferredBookingRef: "BK-1004",
     turns: [
       { input_type: "dtmf", dtmf_key: "1" },
       {
@@ -76,7 +76,7 @@ export const SCENARIO_PRESETS: ScenarioPreset[] = [
     label: "5. Full Slot Conflict",
     description: "Attempts atomic reschedule into an occupied Tech 2 slot -> preserves original",
     kind: "full_slot_conflict",
-    defaultBookingIndex: 4,
+    preferredBookingRef: "BK-1005",
     turns: [],
   },
   {
@@ -84,7 +84,7 @@ export const SCENARIO_PRESETS: ScenarioPreset[] = [
     label: "6. Burning Smell",
     description: "Urgent appliance hazard -> immediate human escalation without DIY advice",
     kind: "call_scenario",
-    defaultBookingIndex: 5,
+    preferredBookingRef: "BK-1006",
     turns: [
       { input_type: "dtmf", dtmf_key: "1" },
       { input_type: "text", text: "There is a burning smell from the freezer" },
@@ -95,7 +95,7 @@ export const SCENARIO_PRESETS: ScenarioPreset[] = [
     label: "7. Unknown Repair Price",
     description: "Repair quote question -> RAG abstains & escalates without guessing",
     kind: "call_scenario",
-    defaultBookingIndex: 6,
+    preferredBookingRef: "BK-1007",
     turns: [
       { input_type: "dtmf", dtmf_key: "1" },
       { input_type: "text", text: "How much does compressor repair cost?" },
@@ -106,8 +106,7 @@ export const SCENARIO_PRESETS: ScenarioPreset[] = [
     label: "8. Do Not Call Again",
     description: "Sets persistent do_not_call=true and blocks further automated calls",
     kind: "call_scenario",
-    defaultBookingIndex: 7,
+    preferredBookingRef: "BK-1008",
     turns: [{ input_type: "text", text: "Do not call me again" }],
   },
 ];
-

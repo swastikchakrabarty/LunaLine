@@ -7,8 +7,8 @@ import type { BookingOut, CustomerOut } from "../types/api";
 interface PhoneSimulatorProps {
   bookings: BookingOut[];
   customers: CustomerOut[];
-  selectedBookingId: number;
-  onSelectBooking: (bookingId: number) => void;
+  selectedBookingId: number | null;
+  onSelectBooking: (bookingId: number | null) => void;
   activeCallId: string | null;
   callEnded: boolean;
   busy: boolean;
@@ -53,9 +53,14 @@ export function PhoneSimulator({
   const [show3dModel, setShow3dModel] = useState(false);
 
   const customersById = new Map(customers.map((c) => [c.id, c]));
-  const selectedBooking = bookings.find((b) => b.id === selectedBookingId) ?? bookings[0];
+  const eligibleBookings = bookings.filter((b) => b.status !== "cancelled");
+  const selectedBooking =
+    selectedBookingId !== null
+      ? eligibleBookings.find((b) => b.id === selectedBookingId)
+      : undefined;
   const selectedCustomer = selectedBooking ? customersById.get(selectedBooking.customer_id) : undefined;
   const callActive = Boolean(activeCallId) && !callEnded;
+  const canStartCall = Boolean(selectedBooking && selectedBooking.status !== "cancelled" && !busy);
 
   const speakMessage = (text: string) => {
     if (!voiceConsent || typeof window === "undefined" || !("speechSynthesis" in window)) {
@@ -167,26 +172,36 @@ export function PhoneSimulator({
         <div className="phone-notch" aria-hidden="true" />
 
         <label htmlFor="visit-select" style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>
-          Active Visit / Customer
+          Active Eligible Visit / Customer
         </label>
         <select
           id="visit-select"
           className="select"
-          value={selectedBookingId}
-          onChange={(e) => onSelectBooking(Number(e.target.value))}
-          disabled={busy}
+          value={selectedBooking ? String(selectedBooking.id) : ""}
+          onChange={(e) => onSelectBooking(e.target.value ? Number(e.target.value) : null)}
+          disabled={busy || eligibleBookings.length === 0}
         >
-          {bookings.map((b) => {
-            const cust = customersById.get(b.customer_id);
-            const dncTag = cust?.do_not_call ? " [OPTED-OUT]" : "";
-            const istHour = b.start_time_ist.slice(11, 16);
-            return (
-              <option key={b.id} value={b.id}>
-                {b.booking_ref} · {b.customer_name} ({istHour} IST · {b.status}){dncTag}
-              </option>
-            );
-          })}
+          {eligibleBookings.length === 0 ? (
+            <option value="">No active eligible bookings available</option>
+          ) : (
+            eligibleBookings.map((b) => {
+              const cust = customersById.get(b.customer_id);
+              const dncTag = cust?.do_not_call ? " [OPTED-OUT]" : "";
+              const istHour = b.start_time_ist.slice(11, 16);
+              return (
+                <option key={b.id} value={b.id}>
+                  {b.booking_ref} · {b.customer_name} ({istHour} IST · {b.status}){dncTag}
+                </option>
+              );
+            })
+          )}
         </select>
+
+        {eligibleBookings.length === 0 && (
+          <div className="pill pill-warn" role="status">
+            No active pending/confirmed bookings eligible for automated calls. Cancelled visits appear in schedule history.
+          </div>
+        )}
 
         {selectedCustomer?.do_not_call && (
           <div className="pill pill-danger" role="status">
@@ -199,7 +214,7 @@ export function PhoneSimulator({
             type="button"
             className="btn btn-primary btn-sm"
             onClick={onStartCall}
-            disabled={busy || !selectedBooking}
+            disabled={!canStartCall}
           >
             <Phone size={13} aria-hidden="true" />
             <span>Start Call</span>
@@ -208,7 +223,7 @@ export function PhoneSimulator({
             type="button"
             className="btn btn-sm"
             onClick={onSimulateNoAnswer}
-            disabled={busy || !selectedBooking}
+            disabled={!canStartCall}
           >
             <PhoneMissed size={13} aria-hidden="true" />
             <span>No Answer</span>

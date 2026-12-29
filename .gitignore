@@ -1,36 +1,36 @@
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-.venv/
-venv/
-.pytest_cache/
-.ruff_cache/
-dist/
-build/
-*.egg-info/
-
-# Environment
-.env
-.env.local
-
-# Local scratch / DB data
-pgdata/
-*.log
-
-
-# Local dependencies, secrets and generated files
-node_modules/
-dist/
-.venv/
-__pycache__/
-.pytest_cache/
+# Environment & private credentials
 .env
 .env.*
+.env.local
 !.env.example
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+*.pem
+*.key
+lunaline_github*
+id_ed25519*
+id_rsa*
+
+# Local scratch, DB dumps, logs, and dependencies
+pgdata/
+*.log
+*.sql
+*.dump
 *.sqlite
 *.sqlite3
 *.db
+node_modules/
+dist/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+build/
+*.egg-info/
 
 # Large local demo/recording media (keep outside Git)
 *.mp4

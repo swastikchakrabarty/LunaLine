@@ -199,3 +199,44 @@ def test_share_langsmith_trace_uses_runs_share_api() -> None:
     with pytest.raises(RuntimeError):
         raise RuntimeError("mock check")
 
+
+def test_uuid_timestamps_and_nested_ids_preserved_while_pii_scrubbed() -> None:
+    uuids = [
+        "910a7d17-95ee-412c-9186-4c0bf84d773b",
+        "aee74cad-8d3b-49f0-8447-a1c4f94adb6e",
+        "019b6910-8123-4567-8901-781234567890",
+        "123e4567-e89b-12d3-a456-9876543210ab",
+    ]
+    payload = {
+        "run_id": uuids[0],
+        "trace_id": uuids[1],
+        "call_id": "call-att-9876543210-1",
+        "booking_ref": "BK-1009",
+        "start_time": "2026-12-29T04:30:00+00:00",
+        "nested": {
+            "customer_phone": "+1-555-0209",
+            "share_url": f"https://aws.smith.langchain.com/public/{uuids[2]}/r",
+            "trace_note": f"Trace {uuids[3]} at 2026-12-29T10:00:00+05:30; call +91-9876543210 or 9876543210",
+            "auth_header": "Bearer supersecret-token-value",
+        },
+    }
+    scrubbed = redact_trace_payload(payload)
+    assert scrubbed["run_id"] == uuids[0]
+    assert scrubbed["trace_id"] == uuids[1]
+    assert scrubbed["call_id"] == "call-att-9876543210-1"
+    assert scrubbed["booking_ref"] == "BK-1009"
+    assert scrubbed["start_time"] == "2026-12-29T04:30:00+00:00"
+    assert uuids[2] in scrubbed["nested"]["share_url"]
+    assert uuids[3] in scrubbed["nested"]["trace_note"]
+    assert "2026-12-29T10:00:00+05:30" in scrubbed["nested"]["trace_note"]
+    assert "555-0209" not in json.dumps(scrubbed)
+    assert "call [REDACTED_PHONE:***3210] or [REDACTED_PHONE:***3210]" in scrubbed["nested"]["trace_note"]
+    assert scrubbed["nested"]["auth_header"] == "[REDACTED]"
+
+    anon = build_langsmith_anonymizer()(payload)
+    assert anon["run_id"] == uuids[0]
+    assert anon["nested"]["customer_phone"] == "[REDACTED_PHONE:***0209]"
+    assert uuids[2] in anon["nested"]["share_url"]
+    assert uuids[3] in anon["nested"]["trace_note"]
+    assert "call [REDACTED_PHONE:***3210] or [REDACTED_PHONE:***3210]" in anon["nested"]["trace_note"]
+

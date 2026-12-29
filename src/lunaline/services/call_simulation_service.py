@@ -42,7 +42,7 @@ from lunaline.contracts.graph_state import (
     GraphRoute,
 )
 from lunaline.llm.base import DetailExtractorProtocol
-from lunaline.models.postgres import Booking, CallResponse, CallTurnRecord, Customer
+from lunaline.models.postgres import Booking, CallResponse, CallTurnRecord, Customer, Technician
 from lunaline.observability.tracing import (
     get_active_trace_recorder,
     langsmith_session_context,
@@ -58,6 +58,7 @@ from lunaline.repositories.mongo_repo import (
 )
 from lunaline.repositories.postgres_repo import PostgresRepository
 from lunaline.services.booking_service import BookingService
+from lunaline.services.compatibility import check_service_mismatch
 from lunaline.services.scheduler_service import SchedulerService
 from lunaline.telephony.base import OutboundTurn, TelephonyProvider
 
@@ -232,9 +233,20 @@ class CallSimulationService:
                 for_update=True,
             )
             if existing is not None:
+                turns = PostgresRepository.get_call_turns(session, call_id=existing.call_id)
+                started_no_answer = bool(turns and turns[0].input_type == "no_answer")
+                if (
+                    existing.booking_id != payload.booking_id
+                    or (payload.customer_id is not None and existing.customer_id != payload.customer_id)
+                    or existing.run_id != payload.run_id
+                    or started_no_answer != payload.simulate_no_answer
+                ):
+                    raise InvalidCallStateError(
+                        f"Idempotency conflict: call_attempt_id '{payload.call_attempt_id}' "
+                        "is already bound to a different call request"
+                    )
                 booking = PostgresRepository.get_booking_by_id(session, existing.booking_id)
                 customer = PostgresRepository.get_customer_by_id(session, existing.customer_id)
-                turns = PostgresRepository.get_call_turns(session, call_id=existing.call_id)
                 last_msg = (
                     turns[-1].response_text or turns[-1].raw_input
                     if turns
@@ -267,10 +279,15 @@ class CallSimulationService:
                     f"Customer {customer_id} does not match booking {booking.id}"
                 )
 
+            if booking.status == BookingStatus.CANCELLED.value:
+                raise InvalidCallStateError(
+                    f"Cannot start automated call for cancelled booking {booking.booking_ref}"
+                )
+
             if customer.do_not_call:
                 raise CustomerOptedOutError(
-                    f"Customer {customer.id} ({customer.phone}) opted out (do_not_call=true); "
-                    "automated call blocked"
+                    f"Customer {customer.customer_ref} ({customer.name}, booking {booking.booking_ref}) "
+                    "opted out (do_not_call=true); automated call blocked"
                 )
 
             language = payload.language.value if payload.language else customer.preferred_language
@@ -482,6 +499,12 @@ class CallSimulationService:
             )
             assert booking is not None and customer is not None
 
+            raw_text = (
+                payload.dtmf_key
+                if payload.input_type == "dtmf" and payload.dtmf_key
+                else (payload.text or "[no_answer]")
+            )
+
             if payload.idempotency_key:
                 prior_turn = PostgresRepository.get_call_turn_by_idempotency(
                     session,
@@ -489,6 +512,11 @@ class CallSimulationService:
                     idempotency_key=payload.idempotency_key,
                 )
                 if prior_turn is not None:
+                    if prior_turn.input_type != payload.input_type or prior_turn.raw_input != raw_text:
+                        raise InvalidCallStateError(
+                            f"Idempotency conflict: key '{payload.idempotency_key}' "
+                            "reused with different turn input payload"
+                        )
                     return _to_turn_response(
                         call_resp,
                         booking,
@@ -505,11 +533,6 @@ class CallSimulationService:
                     f"(outcome='{call_resp.outcome}')"
                 )
 
-            raw_text = (
-                payload.dtmf_key
-                if payload.input_type == "dtmf" and payload.dtmf_key
-                else (payload.text or "[no_answer]")
-            )
             next_turn_idx = call_resp.last_turn_index + 1
 
             if payload.input_type != "no_answer":
@@ -748,6 +771,37 @@ class CallSimulationService:
                         )
                         handoff_ref = hnd.handoff_ref
 
+                    tech_row = session.get(Technician, booking.technician_id)
+                    mismatch_info = check_service_mismatch(
+                        booking_service_type=booking.service_type,
+                        technician_specialty=tech_row.specialty if tech_row else None,
+                        extracted_issue=extracted.appliance_issue,
+                    )
+                    mismatch_flagged = bool(
+                        mismatch_info["mismatch"]
+                        and new_intent not in (CallerIntent.CANCEL_BOOKING, CallerIntent.OPT_OUT)
+                        and not result_state.get("opt_out")
+                    )
+                    if mismatch_flagged and not result_state.get("requires_human_intervention"):
+                        mismatch_hnd = SchedulerService.create_or_get_handoff_in_tx(
+                            session,
+                            reason_code="service_classification_mismatch",
+                            reason_detail=str(mismatch_info["detail"]),
+                            call_id=call_id,
+                            run_id=call_resp.run_id,
+                            booking_id=booking.id,
+                            customer_id=customer.id,
+                            context_json={
+                                "booking_ref": booking.booking_ref,
+                                "original_service_type": booking.service_type,
+                                "technician_specialty": tech_row.specialty if tech_row else None,
+                                "extracted_appliance_issue": extracted.appliance_issue,
+                                "original_service_category": mismatch_info["original_service_category"],
+                                "extracted_issue_category": mismatch_info["extracted_issue_category"],
+                            },
+                        )
+                        handoff_ref = mismatch_hnd.handoff_ref
+
                     sched_span.outputs = {
                         "previous_status": prev_booking_status,
                         "booking_status": booking.status,
@@ -764,9 +818,10 @@ class CallSimulationService:
                     "decision_rule_code": result_state.get("decision_rule_code"),
                     "retriever_source_ids": [c.doc_id for c in result_state.get("rag_citations", [])],
                     "requires_human_handoff": bool(
-                        result_state.get("requires_human_intervention", False)
+                        result_state.get("requires_human_intervention", False) or mismatch_flagged
                     ),
-                    "handoff_reason": result_state.get("escalation_reason"),
+                    "handoff_reason": result_state.get("escalation_reason")
+                    or ("service_classification_mismatch" if mismatch_flagged else None),
                     "error_message": result_state.get("error_message"),
                 }
 
@@ -787,9 +842,11 @@ class CallSimulationService:
             call_resp.uncertain_fields = list(result_state.get("uncertain_fields", []))
             call_resp.faq_question = result_state.get("faq_question")
             call_resp.requires_human_handoff = bool(
-                result_state.get("requires_human_intervention", False)
+                result_state.get("requires_human_intervention", False) or mismatch_flagged
             )
-            call_resp.handoff_reason = result_state.get("escalation_reason")
+            call_resp.handoff_reason = result_state.get("escalation_reason") or (
+                "service_classification_mismatch" if mismatch_flagged else None
+            )
             call_resp.opt_out_recorded = bool(result_state.get("opt_out", False))
             call_resp.last_turn_index = next_turn_idx
             call_resp.mongo_sync_status = MongoSyncStatus.PENDING.value
@@ -798,7 +855,11 @@ class CallSimulationService:
                 "intent": new_intent.value,
                 "language": call_resp.language,
                 "urgency": call_resp.urgency,
+                "original_service_type": booking.service_type,
+                "technician_specialty": tech_row.specialty if tech_row else None,
                 "appliance_issue": call_resp.appliance_issue,
+                "service_classification_mismatch": mismatch_flagged,
+                "mismatch_detail": mismatch_info["detail"],
                 "address_landmark": call_resp.address_landmark,
                 "preferred_slot_text": call_resp.preferred_slot_text,
                 "preferred_window_start": (

@@ -230,7 +230,7 @@ def start_simulated_call(
         result, is_new = service.start_call(session, payload)
     except (BookingNotFoundError, CustomerNotFoundError) as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
-    except CustomerOptedOutError as exc:
+    except (CustomerOptedOutError, InvalidCallStateError) as exc:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
 
     if payload.require_mongo and not result.persistence.mongo_synced:

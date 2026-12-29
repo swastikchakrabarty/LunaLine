@@ -1,13 +1,24 @@
 import { AlertCircle, BookOpenCheck, Check, RefreshCw, ShieldAlert, Terminal } from "lucide-react";
 import type {
+  BookingOut,
   CallStateSnapshotResponse,
   FaqQueryResponse,
   RescheduleResultResponse,
   SchedulingDecisionOut,
 } from "../types/api";
 
+function classifyIssueCategory(text: string | null | undefined): string | null {
+  if (!text) return null;
+  const s = ` ${text.toLowerCase()} `;
+  if (/(washing machine|washer|dryer|spin cycle|वॉशिंग|वाशिंग)/.test(s)) return "laundry";
+  if (/(refrigerator|fridge|freezer|cooling|compressor|air conditioner|\bac\b|फ्रिज)/.test(s)) return "cooling";
+  if (/(microwave|dishwasher|induction|cooktop|oven|kitchen|माइक्रोवेव)/.test(s)) return "kitchen";
+  return null;
+}
+
 interface TranscriptInspectorProps {
   snapshot: CallStateSnapshotResponse | null;
+  bookings?: BookingOut[];
   faqResult: FaqQueryResponse | null;
   rescheduleResult: RescheduleResultResponse | null;
   decisions: SchedulingDecisionOut[];
@@ -33,6 +44,7 @@ function formatIst(iso: string | null | undefined): string {
 
 export function TranscriptInspector({
   snapshot,
+  bookings = [],
   faqResult,
   rescheduleResult,
   decisions,
@@ -41,6 +53,13 @@ export function TranscriptInspector({
 }: TranscriptInspectorProps) {
   const cr = snapshot?.call_response;
   const turns = snapshot?.turns ?? [];
+  const linkedBooking = cr ? bookings.find((b) => b.id === cr.booking_id) : undefined;
+  const originalServiceCat = classifyIssueCategory(linkedBooking?.service_type);
+  const issueCat = classifyIssueCategory(cr?.appliance_issue);
+  const hasServiceMismatch = Boolean(
+    (cr?.handoff_reason === "service_classification_mismatch") ||
+      (originalServiceCat && issueCat && originalServiceCat !== issueCat),
+  );
 
   const inDetail =
     cr?.current_stage === "detail_collection" ||
@@ -56,12 +75,15 @@ export function TranscriptInspector({
   const extractionView = cr
     ? {
         booking_status: snapshot.booking_status,
+        booking_ref: linkedBooking?.booking_ref ?? null,
+        original_service_type: linkedBooking?.service_type ?? null,
         call_id: cr.call_id,
         outcome: cr.outcome,
         intent: cr.intent,
         language: cr.language,
         urgency: cr.urgency,
         appliance_issue: cr.appliance_issue,
+        service_classification_mismatch: hasServiceMismatch,
         address_landmark: cr.address_landmark,
         preferred_slot_text: cr.preferred_slot_text,
         preferred_window_ist: cr.preferred_window_start
@@ -236,6 +258,35 @@ export function TranscriptInspector({
               ))}
             </div>
           )}
+        </div>
+      )}
+
+      {cr?.outcome === "reschedule_details_collected" && (
+        <div className="handoff-card" role="note" aria-label="Pending reschedule slot selection">
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <strong style={{ fontSize: "0.8rem" }}>
+              Reschedule Pending Slot Selection
+            </strong>
+            <span className="pill pill-warn mono">RULE_RESCHEDULE_PENDING_DECISION</span>
+          </div>
+          <div style={{ fontSize: "0.78rem", color: "var(--text-secondary)" }}>
+            Original visit {linkedBooking ? `${linkedBooking.booking_ref} (${linkedBooking.start_time_ist.slice(11, 16)}–${linkedBooking.end_time_ist.slice(11, 16)} IST)` : ""} is retained safely. Use <strong>Move</strong> in Tomorrow Schedule to assign an open IST slot deterministically.
+          </div>
+        </div>
+      )}
+
+      {hasServiceMismatch && linkedBooking && cr?.appliance_issue && (
+        <div className="handoff-card" role="alert" aria-label="Service versus issue discrepancy">
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <strong style={{ fontSize: "0.8rem", color: "var(--status-warn)" }}>
+              Service vs. Caller Issue Discrepancy (Flagged for Review)
+            </strong>
+            <span className="pill pill-warn mono">service_classification_mismatch</span>
+          </div>
+          <div style={{ fontSize: "0.78rem", color: "var(--text-primary)" }}>
+            Original scheduled service: <strong>{linkedBooking.service_type}</strong> &middot; Extracted issue:{" "}
+            <strong>{cr.appliance_issue}</strong>. Original classification and slot are preserved without silent overwrite.
+          </div>
         </div>
       )}
 

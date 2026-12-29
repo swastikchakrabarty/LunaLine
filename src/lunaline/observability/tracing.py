@@ -22,9 +22,42 @@ from lunaline.config import Settings
 
 _EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
 _DB_URI_RE = re.compile(r"\b(?:postgresql(?:\+[a-z0-9_]+)?|mongodb(?:\+srv)?):\/\/[^\s'\"]+", re.I)
-# Match international or 10-digit phones while preserving YYYY-MM-DD dates and short IDs
+_UUID_RE = re.compile(
+    r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b",
+    re.I,
+)
+_ISO_TS_RE = re.compile(
+    r"\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?\b"
+)
+# Match international (+CC-..., +CC 10-digit) or standalone 10-digit phones while preserving stashed UUIDs/timestamps
 _PHONE_RE = re.compile(
-    r"(?<!\d)(?:\+\d{1,3}[\s.-]\d{2,4}[\s.-]\d{3,5}(?:[\s.-]\d{2,4})?|\+\d{10,13}|[6-9]\d{9})(?!\d)"
+    r"(?<![0-9A-Za-z_-])(?:"
+    r"\+\d{1,3}[\s.-]?\d{10}"
+    r"|\+\d{1,3}[\s.-]\d{2,4}[\s.-]\d{3,5}(?:[\s.-]\d{2,4})?"
+    r"|[6-9]\d{9}"
+    r")(?![0-9A-Za-z-])"
+)
+
+_SAFE_IDENTIFIER_KEYS = frozenset(
+    {
+        "run_id",
+        "trace_id",
+        "parent_run_id",
+        "session_id",
+        "call_id",
+        "call_attempt_id",
+        "booking_ref",
+        "decision_ref",
+        "handoff_ref",
+        "idempotency_key",
+        "created_at",
+        "updated_at",
+        "start_time",
+        "end_time",
+        "started_at",
+        "preferred_window_start",
+        "preferred_window_end",
+    }
 )
 
 _SENSITIVE_KEY_EXACT = frozenset(
@@ -109,16 +142,30 @@ def mask_phone(value: str) -> str:
     return f"[REDACTED_PHONE:***{digits[-4:]}]"
 
 
-def redact_sensitive_text(text: str) -> str:
-    """Scrub secrets, DB connection URIs, emails, and phone numbers from plain text."""
+def redact_sensitive_text(text: str, *, redact_phones: bool = True) -> str:
+    """Scrub secrets, DB URIs, emails, and phones while preserving UUIDs and timestamps."""
     cleaned = text
+    preserved: dict[str, str] = {}
+
+    def _stash(match: re.Match[str]) -> str:
+        token = f"__SAFE_TOKEN_{len(preserved)}__"
+        preserved[token] = match.group(0)
+        return token
+
+    cleaned = _UUID_RE.sub(_stash, cleaned)
+    cleaned = _ISO_TS_RE.sub(_stash, cleaned)
+
     for rule in DEFAULT_SECRET_RULES:
         pat = rule["pattern"]
         rep = rule.get("replace") or "[SECRET_DETECTED]"
         cleaned = pat.sub(rep, cleaned)
     cleaned = _DB_URI_RE.sub("[REDACTED_DB_URI]", cleaned)
     cleaned = _EMAIL_RE.sub("[REDACTED_EMAIL]", cleaned)
-    cleaned = _PHONE_RE.sub(lambda m: mask_phone(m.group(0)), cleaned)
+    if redact_phones:
+        cleaned = _PHONE_RE.sub(lambda m: mask_phone(m.group(0)), cleaned)
+
+    for token, original in preserved.items():
+        cleaned = cleaned.replace(token, original)
     return cleaned
 
 
@@ -144,6 +191,8 @@ def redact_trace_payload(value: Any, *, _key: str | None = None) -> Any:
             return mask_phone(value)
         if _is_sensitive_key(_key):
             return "[REDACTED]"
+        if _key and _key.lower() in _SAFE_IDENTIFIER_KEYS:
+            return redact_sensitive_text(value, redact_phones=False)
         return redact_sensitive_text(value)
     if _is_sensitive_key(_key) and value is not None:
         return "[REDACTED]"
@@ -159,6 +208,8 @@ def build_langsmith_anonymizer() -> Callable[[Any], Any]:
             return mask_phone(val)
         if _is_sensitive_key(last_key):
             return "[REDACTED]"
+        if last_key and last_key.lower() in _SAFE_IDENTIFIER_KEYS:
+            return redact_sensitive_text(val, redact_phones=False)
         return redact_sensitive_text(val)
 
     return create_anonymizer(_anonymize_value)

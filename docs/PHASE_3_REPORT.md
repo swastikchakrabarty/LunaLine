@@ -9,23 +9,23 @@
 ## 1. Phase 2 Gap Fixes & Phase 3 File Changes
 
 ### New Files
-- [time_utils.py](file:///home/jiniii/Desktop/LunaLine/src/lunaline/time_utils.py) — OS-independent `Asia/Kolkata` / UTC conversions and business-day bounds
-- [synthetic_faq_v1.json](file:///home/jiniii/Desktop/LunaLine/src/lunaline/rag/data/synthetic_faq_v1.json) — Versioned (`2026.1-synthetic`) synthetic FAQ & sample inspection fee KB (explicitly not real Shramii pricing)
-- [retriever.py](file:///home/jiniii/Desktop/LunaLine/src/lunaline/rag/retriever.py) — `SyntheticFaqRetriever(BaseRetriever)` with bilingual scoring and prompt-injection sanitization
-- [generator.py](file:///home/jiniii/Desktop/LunaLine/src/lunaline/rag/generator.py) — Separate `LangChainFaqAnswerGenerator` (`FaqAnswerGeneratorProtocol`) enforcing citation grounding, repair-quote abstention, and failure handoff
-- [rag_agent.py](file:///home/jiniii/Desktop/LunaLine/src/lunaline/agents/rag_agent.py) — LangGraph `rag_faq` node returning answered queries to `prior_stage` or escalating abstentions to `decision_agent`
-- [decision_agent.py](file:///home/jiniii/Desktop/LunaLine/src/lunaline/agents/decision_agent.py) — Deterministic `decision_agent_node` emitting `rule_code`, `decision_type`, and one-line `reason` (zero LLM slot invention)
-- [scheduler_service.py](file:///home/jiniii/Desktop/LunaLine/src/lunaline/services/scheduler_service.py) — Deterministic day schedule, atomic SAVEPOINT rescheduling, priority/FIFO waitlist assignment, and idempotent human handoff resolution
-- [20261228_0003_phase3_decision_rag_handoff.py](file:///home/jiniii/Desktop/LunaLine/alembic/versions/20261228_0003_phase3_decision_rag_handoff.py) — Non-destructive migration adding `scheduling_decisions`, `waitlist_assignments`, and `human_handoffs`
-- [test_timezone_and_rag.py](file:///home/jiniii/Desktop/LunaLine/tests/unit/test_timezone_and_rag.py), [test_phase3_scheduler.py](file:///home/jiniii/Desktop/LunaLine/tests/integration/test_phase3_scheduler.py), [test_phase3_mandatory_matrix.py](file:///home/jiniii/Desktop/LunaLine/tests/integration/test_phase3_mandatory_matrix.py)
+- [time_utils.py](../src/lunaline/time_utils.py) — OS-independent `Asia/Kolkata` / UTC conversions and business-day bounds
+- [synthetic_faq_v1.json](../src/lunaline/rag/data/synthetic_faq_v1.json) — Versioned (`2026.1-synthetic`) synthetic FAQ & sample inspection fee KB (explicitly not real Shramii pricing)
+- [retriever.py](../src/lunaline/rag/retriever.py) — `SyntheticFaqRetriever(BaseRetriever)` with bilingual scoring and prompt-injection sanitization
+- [generator.py](../src/lunaline/rag/generator.py) — Separate `LangChainFaqAnswerGenerator` (`FaqAnswerGeneratorProtocol`) enforcing citation grounding, repair-quote abstention, and failure handoff
+- [rag_agent.py](../src/lunaline/agents/rag_agent.py) — LangGraph `rag_faq` node returning answered queries to `prior_stage` or escalating abstentions to `decision_agent`
+- [decision_agent.py](../src/lunaline/agents/decision_agent.py) — Deterministic `decision_agent_node` emitting `rule_code`, `decision_type`, and one-line `reason` (zero LLM slot invention)
+- [scheduler_service.py](../src/lunaline/services/scheduler_service.py) — Deterministic day schedule, atomic SAVEPOINT rescheduling, priority/FIFO waitlist assignment, and idempotent human handoff resolution
+- [20261228_0003_phase3_decision_rag_handoff.py](../alembic/versions/20261228_0003_phase3_decision_rag_handoff.py) — Non-destructive migration adding `scheduling_decisions`, `waitlist_assignments`, and `human_handoffs`
+- [test_timezone_and_rag.py](../tests/unit/test_timezone_and_rag.py), [test_phase3_scheduler.py](../tests/integration/test_phase3_scheduler.py), [test_phase3_mandatory_matrix.py](../tests/integration/test_phase3_mandatory_matrix.py)
 
 ### Updated Files
-- [config.py](file:///home/jiniii/Desktop/LunaLine/src/lunaline/config.py), [.env.example](file:///home/jiniii/Desktop/LunaLine/.env.example) (`BUSINESS_TIMEZONE=Asia/Kolkata`, `RAG_MIN_CONFIDENCE=0.22`)
-- [postgres.py](file:///home/jiniii/Desktop/LunaLine/src/lunaline/models/postgres.py), [postgres_repo.py](file:///home/jiniii/Desktop/LunaLine/src/lunaline/repositories/postgres_repo.py), [seed.py](file:///home/jiniii/Desktop/LunaLine/src/lunaline/db/seed.py), [scripts/seed.py](file:///home/jiniii/Desktop/LunaLine/scripts/seed.py)
-- [domain.py](file:///home/jiniii/Desktop/LunaLine/src/lunaline/contracts/domain.py), [graph_state.py](file:///home/jiniii/Desktop/LunaLine/src/lunaline/contracts/graph_state.py)
-- [langchain_adapter.py](file:///home/jiniii/Desktop/LunaLine/src/lunaline/llm/langchain_adapter.py), [calling_agent.py](file:///home/jiniii/Desktop/LunaLine/src/lunaline/agents/calling_agent.py), [detail_agent.py](file:///home/jiniii/Desktop/LunaLine/src/lunaline/agents/detail_agent.py), [graph.py](file:///home/jiniii/Desktop/LunaLine/src/lunaline/agents/graph.py)
-- [call_simulation_service.py](file:///home/jiniii/Desktop/LunaLine/src/lunaline/services/call_simulation_service.py), [dependencies.py](file:///home/jiniii/Desktop/LunaLine/src/lunaline/api/dependencies.py), [main.py](file:///home/jiniii/Desktop/LunaLine/src/lunaline/main.py), [routes.py](file:///home/jiniii/Desktop/LunaLine/src/lunaline/api/routes.py)
-- [README.md](file:///home/jiniii/Desktop/LunaLine/README.md), [ARCHITECTURE_DECISIONS.md](file:///home/jiniii/Desktop/LunaLine/docs/ARCHITECTURE_DECISIONS.md), and existing unit/integration tests updated for `Asia/Kolkata` alignment and `decision_agent` log checks.
+- [config.py](../src/lunaline/config.py), [.env.example](../.env.example) (`BUSINESS_TIMEZONE=Asia/Kolkata`, `RAG_MIN_CONFIDENCE=0.22`)
+- [postgres.py](../src/lunaline/models/postgres.py), [postgres_repo.py](../src/lunaline/repositories/postgres_repo.py), [seed.py](../src/lunaline/db/seed.py), [scripts/seed.py](../scripts/seed.py)
+- [domain.py](../src/lunaline/contracts/domain.py), [graph_state.py](../src/lunaline/contracts/graph_state.py)
+- [langchain_adapter.py](../src/lunaline/llm/langchain_adapter.py), [calling_agent.py](../src/lunaline/agents/calling_agent.py), [detail_agent.py](../src/lunaline/agents/detail_agent.py), [graph.py](../src/lunaline/agents/graph.py)
+- [call_simulation_service.py](../src/lunaline/services/call_simulation_service.py), [dependencies.py](../src/lunaline/api/dependencies.py), [main.py](../src/lunaline/main.py), [routes.py](../src/lunaline/api/routes.py)
+- [README.md](../README.md), [ARCHITECTURE_DECISIONS.md](ARCHITECTURE_DECISIONS.md), and existing unit/integration tests updated for `Asia/Kolkata` alignment and `decision_agent` log checks.
 
 ---
 
@@ -106,10 +106,10 @@ db.agent_logs.find(
   - **Phase 1 regressions (14/14 passed):** domain contracts, mock telephony DI, Mongo schema/repo unit checks, seed/health endpoints, and all 5 PostgreSQL concurrency/raw-SQL/cancellation tests.
   - **Phase 2 regressions (15/15 passed):** calling/detail flows, English/Hindi/Roman Hindi extraction, invalid keys, `no_answer`, changed mind, opt-out blocking, malformed/timeout/unavailable model handling, degraded MongoDB fallback & replay.
   - **Phase 3 tests (11/11 passed):**
-    - [test_timezone_and_rag.py](file:///home/jiniii/Desktop/LunaLine/tests/unit/test_timezone_and_rag.py) (5 passed): `TZ=Europe/Dublin` vs `TZ=Asia/Kolkata` identical `04:30Z–05:30Z` conversion, explicit user TZ & DST stability, invalid date (`Feb 30`) rejection, English/Hindi RAG known answers + `₹299` inspection vs repair-cost abstention, prompt injection/untrusted KB/retrieval & model failure, mid-call FAQ returning to `detail_collection` without corrupting intent.
-    - [test_phase3_scheduler.py](file:///home/jiniii/Desktop/LunaLine/tests/integration/test_phase3_scheduler.py) (5 passed): IST tomorrow schedule, atomic move + full-slot conflict preserving original with valid alternatives + idempotent replay, priority/FIFO waitlist fill (`status='pending'`) without double-consumption, 6-worker concurrent waitlist assignment race, 4-worker concurrent reschedule race + raw SQL GiST bypass rejection, idempotent human handoff resolution.
-    - [test_phase3_mandatory_matrix.py](file:///home/jiniii/Desktop/LunaLine/tests/integration/test_phase3_mandatory_matrix.py) (1 passed): all 8 mandatory assignment cases executed end-to-end against real PostgreSQL with full `human_handoffs` and `scheduling_decisions` assertions.
-  - **Skipped (`2 skipped`):** `test_live_mongodb_transcripts_payloads_and_logs` and `test_live_mongodb_and_postgres_call_correlation` in [test_mongodb_integration.py](file:///home/jiniii/Desktop/LunaLine/tests/integration/test_mongodb_integration.py) — `MongoDB unreachable at mongodb://localhost:27017 (mongod/docker not running in this environment)`.
+    - [test_timezone_and_rag.py](../tests/unit/test_timezone_and_rag.py) (5 passed): `TZ=Europe/Dublin` vs `TZ=Asia/Kolkata` identical `04:30Z–05:30Z` conversion, explicit user TZ & DST stability, invalid date (`Feb 30`) rejection, English/Hindi RAG known answers + `₹299` inspection vs repair-cost abstention, prompt injection/untrusted KB/retrieval & model failure, mid-call FAQ returning to `detail_collection` without corrupting intent.
+    - [test_phase3_scheduler.py](../tests/integration/test_phase3_scheduler.py) (5 passed): IST tomorrow schedule, atomic move + full-slot conflict preserving original with valid alternatives + idempotent replay, priority/FIFO waitlist fill (`status='pending'`) without double-consumption, 6-worker concurrent waitlist assignment race, 4-worker concurrent reschedule race + raw SQL GiST bypass rejection, idempotent human handoff resolution.
+    - [test_phase3_mandatory_matrix.py](../tests/integration/test_phase3_mandatory_matrix.py) (1 passed): all 8 mandatory assignment cases executed end-to-end against real PostgreSQL with full `human_handoffs` and `scheduling_decisions` assertions.
+  - **Skipped (`2 skipped`):** `test_live_mongodb_transcripts_payloads_and_logs` and `test_live_mongodb_and_postgres_call_correlation` in [test_mongodb_integration.py](../tests/integration/test_mongodb_integration.py) — `MongoDB unreachable at mongodb://localhost:27017 (mongod/docker not running in this environment)`.
 
 ---
 

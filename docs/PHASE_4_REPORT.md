@@ -2,25 +2,25 @@
 
 **Date:** 2026-12-28  
 **Scope Completed:** Phase 4 verification reliability hardening, duplicate-free MongoDB replay, PII-safe LangSmith tracing integration, expanded 8-case bilingual test matrix, and validated synthetic JSONL dataset (`data/training_examples.jsonl`).  
-**External Gates Remaining BLOCKED:** Live MongoDB daemon/container, live `ChatOpenAI` LLM verification, and live LangSmith cloud trace uploads/share URLs (see Section 5). Phase 5 UI/Stitch/Blender was not started.
+**Historical Phase 4 Note:** At Phase 4 completion (`2026-12-28`), live MongoDB and live LangSmith uploads were parked as external gates (**`49 passed, 2 skipped`**). **Subsequently resolved in Phase 5 / Final Hardening:** Docker MongoDB `8.0.40` (`2/2` live Mongo tests pass -> **`58 passed, 0 skipped`**) and two genuine AWS LangSmith hosted traces are now verified; see [PHASE_5_REPORT.md](PHASE_5_REPORT.md), [TRACE_GUIDE.md](TRACE_GUIDE.md), and [README.md](../README.md). Live `ChatOpenAI` remains optional/not run (`LLM_PROVIDER=fake`).
 
 ---
 
 ## 1. File Changes in Phase 4
 
 ### New Files
-- [tracing.py](file:///home/jiniii/Desktop/LunaLine/src/lunaline/observability/tracing.py) & [observability/__init__.py](file:///home/jiniii/Desktop/LunaLine/src/lunaline/observability/__init__.py) — LangSmith client factory, `create_anonymizer` PII/secret scrubbing, `trace_span`, `TraceRecorder`, `llm_provider_mode`, and `runs.share.create` sharing helper.
-- [run_langsmith_traces.py](file:///home/jiniii/Desktop/LunaLine/scripts/run_langsmith_traces.py) — Reproducible CLI running both Success and Controlled-Failure traces (truthfully distinguishing `--mode fake` vs `--mode live`).
-- [training_examples.jsonl](file:///home/jiniii/Desktop/LunaLine/data/training_examples.jsonl) — Exactly 10 distinct synthetic EN/HI/Hinglish examples schema-validated against `DetailExtractionOutput`.
-- [test_training_dataset.py](file:///home/jiniii/Desktop/LunaLine/tests/unit/test_training_dataset.py), [test_langsmith_tracing.py](file:///home/jiniii/Desktop/LunaLine/tests/unit/test_langsmith_tracing.py), [test_phase4_mandatory_matrix.py](file:///home/jiniii/Desktop/LunaLine/tests/integration/test_phase4_mandatory_matrix.py), [test_phase4_reliability.py](file:///home/jiniii/Desktop/LunaLine/tests/integration/test_phase4_reliability.py).
-- [TEST_MATRIX.md](file:///home/jiniii/Desktop/LunaLine/docs/TEST_MATRIX.md), [TRACE_GUIDE.md](file:///home/jiniii/Desktop/LunaLine/docs/TRACE_GUIDE.md), [PHASE_4_REPORT.md](file:///home/jiniii/Desktop/LunaLine/docs/PHASE_4_REPORT.md).
+- [tracing.py](../src/lunaline/observability/tracing.py) & [observability/__init__.py](../src/lunaline/observability/__init__.py) — LangSmith client factory, `create_anonymizer` PII/secret scrubbing, `trace_span`, `TraceRecorder`, `llm_provider_mode`, and `runs.share.create` sharing helper.
+- [run_langsmith_traces.py](../scripts/run_langsmith_traces.py) — Reproducible CLI running both Success and Controlled-Failure traces (truthfully distinguishing `--mode fake` vs `--mode live`).
+- [training_examples.jsonl](../data/training_examples.jsonl) — Exactly 10 distinct synthetic EN/HI/Hinglish examples schema-validated against `DetailExtractionOutput`.
+- [test_training_dataset.py](../tests/unit/test_training_dataset.py), [test_langsmith_tracing.py](../tests/unit/test_langsmith_tracing.py), [test_phase4_mandatory_matrix.py](../tests/integration/test_phase4_mandatory_matrix.py), [test_phase4_reliability.py](../tests/integration/test_phase4_reliability.py).
+- [TEST_MATRIX.md](TEST_MATRIX.md), [TRACE_GUIDE.md](TRACE_GUIDE.md), [PHASE_4_REPORT.md](PHASE_4_REPORT.md).
 
 ### Updated Files
-- [pyproject.toml](file:///home/jiniii/Desktop/LunaLine/pyproject.toml) (`langsmith>=0.18.0,<1.0.0`), [config.py](file:///home/jiniii/Desktop/LunaLine/src/lunaline/config.py), [.env.example](file:///home/jiniii/Desktop/LunaLine/.env.example).
-- [mongo_repo.py](file:///home/jiniii/Desktop/LunaLine/src/lunaline/repositories/mongo_repo.py) — Unique partial indexes + idempotent `$setOnInsert` upserts on `call_transcripts`, `extracted_payloads` (`turn_index`), and `agent_logs` (`event_key`), plus `query_human_handoff_logs(...)`.
-- [call_simulation_service.py](file:///home/jiniii/Desktop/LunaLine/src/lunaline/services/call_simulation_service.py) — Multi-turn duplicate-free `sync_pending_to_mongo` replay, automatic reversion of tentative `confirmed` booking on technical model failures (`malformed_model_output`, `model_timeout`, `model_unavailable`), and LangSmith span instrumentation.
-- [scheduler_service.py](file:///home/jiniii/Desktop/LunaLine/src/lunaline/services/scheduler_service.py), [generator.py](file:///home/jiniii/Desktop/LunaLine/src/lunaline/rag/generator.py), [langchain_adapter.py](file:///home/jiniii/Desktop/LunaLine/src/lunaline/llm/langchain_adapter.py), [calling_agent.py](file:///home/jiniii/Desktop/LunaLine/src/lunaline/agents/calling_agent.py), [dependencies.py](file:///home/jiniii/Desktop/LunaLine/src/lunaline/api/dependencies.py), [main.py](file:///home/jiniii/Desktop/LunaLine/src/lunaline/main.py), [routes.py](file:///home/jiniii/Desktop/LunaLine/src/lunaline/api/routes.py).
-- [test_mongo_repo_unit.py](file:///home/jiniii/Desktop/LunaLine/tests/unit/test_mongo_repo_unit.py), [README.md](file:///home/jiniii/Desktop/LunaLine/README.md), [ARCHITECTURE_DECISIONS.md](file:///home/jiniii/Desktop/LunaLine/docs/ARCHITECTURE_DECISIONS.md).
+- [pyproject.toml](../pyproject.toml) (`langsmith>=0.18.0,<1.0.0`), [config.py](../src/lunaline/config.py), [.env.example](../.env.example).
+- [mongo_repo.py](../src/lunaline/repositories/mongo_repo.py) — Unique partial indexes + idempotent `$setOnInsert` upserts on `call_transcripts`, `extracted_payloads` (`turn_index`), and `agent_logs` (`event_key`), plus `query_human_handoff_logs(...)`.
+- [call_simulation_service.py](../src/lunaline/services/call_simulation_service.py) — Multi-turn duplicate-free `sync_pending_to_mongo` replay, automatic reversion of tentative `confirmed` booking on technical model failures (`malformed_model_output`, `model_timeout`, `model_unavailable`), and LangSmith span instrumentation.
+- [scheduler_service.py](../src/lunaline/services/scheduler_service.py), [generator.py](../src/lunaline/rag/generator.py), [langchain_adapter.py](../src/lunaline/llm/langchain_adapter.py), [calling_agent.py](../src/lunaline/agents/calling_agent.py), [dependencies.py](../src/lunaline/api/dependencies.py), [main.py](../src/lunaline/main.py), [routes.py](../src/lunaline/api/routes.py).
+- [test_mongo_repo_unit.py](../tests/unit/test_mongo_repo_unit.py), [README.md](../README.md), [ARCHITECTURE_DECISIONS.md](ARCHITECTURE_DECISIONS.md).
 
 ---
 
@@ -69,7 +69,7 @@ db.agent_logs.find(
   { call_id: 1, booking_id: 1, node: 1, event: 1, details: 1, created_at: 1 }
 ).sort({ created_at: 1 });
 ```
-- Verified via `MongoRepository.query_human_handoff_logs(...)` in [test_phase4_reliability.py](file:///home/jiniii/Desktop/LunaLine/tests/integration/test_phase4_reliability.py); live `mongod` output awaits host MongoDB installation.
+- Verified via `MongoRepository.query_human_handoff_logs(...)` in [test_phase4_reliability.py](../tests/integration/test_phase4_reliability.py); live `mongod` output awaits host MongoDB installation.
 
 ---
 
@@ -78,7 +78,7 @@ db.agent_logs.find(
 - **Suite total (`pytest -v`):** **`49 passed, 0 failed, 2 skipped`** (51 collected items).
 - **Live PostgreSQL Integration:** `22 passed` (concurrency races, GiST raw SQL checks, scheduler/waitlist/reschedule races, Phase 2–4 bilingual 8-case workflows, outage/recovery & duplicate-free replay, `/health` `503` vs `200`).
 - **Offline Unit Tests (`Fake*` / mocked HTTP transport):** `27 passed` (LangSmith redaction/spans/share, 10 JSONL dataset records, IST vs Dublin TZ parity, RAG grounding/abstention/injection, agents, contracts, telephony DI, Mongo repo dedup contract).
-- **Live MongoDB Tests:** **`2 skipped`** (`test_live_mongodb_transcripts_payloads_and_logs`, `test_live_mongodb_and_postgres_call_correlation` in [test_mongodb_integration.py](file:///home/jiniii/Desktop/LunaLine/tests/integration/test_mongodb_integration.py)) — MongoDB is unreachable at `localhost:27017` because neither `mongod` nor `docker` is installed on the host.
+- **Live MongoDB Tests:** **`2 skipped`** (`test_live_mongodb_transcripts_payloads_and_logs`, `test_live_mongodb_and_postgres_call_correlation` in [test_mongodb_integration.py](../tests/integration/test_mongodb_integration.py)) — MongoDB is unreachable at `localhost:27017` because neither `mongod` nor `docker` is installed on the host.
 - **Live LLM Status:** **BLOCKED** — Tests used deterministic `FakeStructuredChatModel` & `FakeFaqGroundedChatModel`. `ChatOpenAI` JSON schemas (`DetailExtractionOutput` 20 props, `_GroundedLLMOutput` 4 props) passed offline OpenAI strict schema validation, but no live calls were made without an authorized `LLM_API_KEY`.
 - **LangSmith Status:** **Live upload BLOCKED** — Instrumented with `langsmith 0.18.3`, PII redaction, and verified offline via `run_langsmith_traces.py --mode fake` (10 spans on success, 10 spans with explicit error span on injected malformed JSON) + mocked `requests.Session`; live `lunaline-evaluation` upload awaits `LANGSMITH_API_KEY`.
 
